@@ -23,7 +23,7 @@
     const tabs = $('#char-tabs');
     const panels = $('#char-panels');
     if (sec && tabs && panels && chars.length) {
-      const dataRows = c => (c.data || []).filter(r => r.value !== '').map(r => {
+      const dataRows = c => (c.data || []).filter(r => r.value !== '' && r.value !== null && r.value !== undefined).map(r => {
         let dd;
         if (r.value === null || r.value === undefined) dd = `<dd class="unknown">${UNKNOWN}</dd>`;
         else {
