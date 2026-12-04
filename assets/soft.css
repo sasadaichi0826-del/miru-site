@@ -1,0 +1,105 @@
+/* ===== 星麦みる 公式サイト：「やわらか」レイヤー（2026-12-03） =====
+   既存の style.css の「上」に重ねるだけ。消したいときはこのファイルと soft.js の読み込みを外せば元に戻る。
+   - 小さなステッカー／ぺーたん／手描きアクセントを「貼ってある」感じに散らす（soft.js が差し込む）
+   - 動かすのは transform 系の個別プロパティ（translate / rotate / scale）と opacity だけ
+   - 昼：背景に薄い地紋　夜：星のアクセントが増える */
+
+/* ---- 背景の地紋（昼だけ・ごく薄く） ---- */
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:url("img/soft/pattern.webp") 0 0/440px 440px;opacity:.55;transition:opacity .6s}
+[data-time=night] body::before{opacity:0}
+
+/* ---- 貼りもの共通 ---- */
+.sd{position:absolute;z-index:5;display:block;width:var(--w,80px);height:auto;rotate:var(--r,0deg);pointer-events:none;
+  opacity:0;scale:.6;transition:scale .65s cubic-bezier(.3,1.7,.5,1),opacity .45s ease;
+  animation-duration:var(--dur,3.4s);animation-delay:var(--dl,0s);animation-iteration-count:infinite;animation-timing-function:ease-in-out;animation-play-state:paused;user-select:none;-webkit-user-select:none}
+.sd.in{opacity:1;scale:1}
+.sd.on{animation-play-state:running}
+.sd img{display:block;width:100%;height:auto;max-width:none}
+.sd-pen,.sd-stk,.sd-ic{pointer-events:auto;cursor:pointer}
+.sd.in:hover{scale:1.1}
+.sd-pen>img,.sd-stk>img,.sd-ic>img{transition:transform .35s cubic-bezier(.3,1.7,.5,1);filter:drop-shadow(0 5px 6px #2e1b4f33)}
+.sd-ic>img{filter:drop-shadow(0 3px 3px #2e1b4f26)}
+.sd:hover>img.base{transform:rotate(-6deg) translateY(-4px)}
+
+/* ゆっくりした動き（画面内にあるときだけ .on で再生） */
+.a-bob{animation-name:sd-bob}
+.a-sway{animation-name:sd-sway}
+.a-spin{animation-name:sd-spin;animation-timing-function:linear}
+.a-twinkle{animation-name:sd-tw}
+@keyframes sd-bob{50%{translate:0 -7px}}
+@keyframes sd-sway{0%,100%{rotate:calc(var(--r,0deg) - 4deg)}50%{rotate:calc(var(--r,0deg) + 4deg)}}
+@keyframes sd-spin{from{rotate:var(--r,0deg)}to{rotate:calc(var(--r,0deg) + 360deg)}}
+@keyframes sd-tw{0%,100%{opacity:1;scale:1}50%{opacity:.5;scale:.78}}
+
+/* さわると ぴょん */
+.sd.hop>img.base,.sd.hop>img:not(.lid){animation:sd-hop .6s cubic-bezier(.3,1.4,.5,1)}
+@keyframes sd-hop{0%{transform:none}22%{transform:scale(1.1,.88)}48%{transform:translateY(-16px) scale(.94,1.08)}74%{transform:scale(1.05,.95)}100%{transform:none}}
+
+/* ぺーたんのまばたき：目を閉じた絵を重ねて、ときどき見せる */
+.sd .lid{position:absolute;left:0;top:0;opacity:0;animation:sd-blink 5.6s ease-in-out infinite;animation-delay:var(--dl,0s);animation-play-state:paused}
+.sd.on .lid{animation-play-state:running}
+.sd:hover .lid{animation:none;opacity:1}
+@keyframes sd-blink{0%,91%,100%{opacity:0}93%,96%{opacity:1}}
+
+/* ---- ステッカー：すこし斜めに「貼った」影 ---- */
+.sd-stk>img{filter:drop-shadow(0 4px 5px #2e1b4f38)}
+
+/* ---- メモ紙（手描きノートの切れ端） ---- */
+.sd-memo{width:190px;aspect-ratio:265/260;background:url("img/soft/ic-note.webp") center/100% 100% no-repeat;filter:drop-shadow(0 6px 8px #2e1b4f2e)}
+.sd-memo .memo-tx{position:absolute;left:21%;right:9%;top:30%;bottom:16%;display:flex;align-items:center;font-family:var(--head);font-weight:800;font-size:.66rem;line-height:1.55;color:#6b5636;letter-spacing:.02em;text-align:left}
+
+/* ---- ポラロイド（フッターの夕暮れ） ---- */
+.sd-pola{width:var(--w);background:#fffdf8;padding:8px 8px 6px;border-radius:3px;box-shadow:0 10px 24px #0000004d}
+.sd-pola img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:2px}
+.sd-pola b{display:block;text-align:center;font-family:var(--head);font-weight:800;font-size:.7rem;color:#3a2c55;padding:5px 0 1px}
+.sd-pola::before{content:"";position:absolute;left:50%;top:-10px;width:62px;height:18px;margin-left:-31px;background:var(--tape);rotate:-3deg;border-radius:2px}
+
+/* ---- 望遠鏡のみる：「観察中」 ---- */
+.sd-tel{pointer-events:none}
+.sd-tel img{filter:drop-shadow(0 6px 8px #2e1b4f33)}
+
+/* ---- 夜：星のアクセントが増える ---- */
+.sd-night{display:none}
+[data-time=night] .sd-night{display:block}
+[data-time=night] .sd-ic>img{filter:drop-shadow(0 0 7px #ffe9a0cc)}
+[data-time=night] .sd-memo{filter:drop-shadow(0 6px 10px #0006)}
+
+/* ---- さわりたくなる：カード・ボタンのホバー ---- */
+.letter{transition:opacity .7s,transform .7s,rotate .25s,translate .25s,scale .28s cubic-bezier(.3,1.6,.5,1),box-shadow .28s}
+.letter:hover{scale:1.03;box-shadow:0 16px 32px #4b2f7a26}
+.note{transition:opacity .7s,transform .7s,rotate .25s,translate .25s,scale .28s cubic-bezier(.3,1.6,.5,1),box-shadow .28s}
+.note:hover{scale:1.03;box-shadow:0 14px 28px #4b2f7a24}
+.intro-card{transition:transform .2s cubic-bezier(.3,1.6,.5,1),scale .28s cubic-bezier(.3,1.6,.5,1),box-shadow .28s}
+.intro-card:hover{scale:1.03;box-shadow:0 12px 26px #4b2f7a24}
+.quick a{transition:transform .2s cubic-bezier(.3,1.6,.5,1),scale .28s cubic-bezier(.3,1.6,.5,1),box-shadow .28s}
+.quick a:hover{scale:1.03;box-shadow:0 10px 22px #4b2f7a22}
+.video{transition:scale .28s cubic-bezier(.3,1.6,.5,1),rotate .25s,box-shadow .28s}
+.video:hover{scale:1.03;rotate:0deg;box-shadow:0 20px 40px #2e1b4f36}
+.track{transition:background .2s,transform .2s,scale .28s cubic-bezier(.3,1.6,.5,1)}
+.track:hover{scale:1.02}
+.episodes a{transition:background .2s,transform .2s,scale .28s cubic-bezier(.3,1.6,.5,1)}
+.episodes a:hover{scale:1.02}
+.char-tabs [role=tab]{transition:transform .2s,background .2s,border-color .2s,scale .28s cubic-bezier(.3,1.6,.5,1),box-shadow .28s}
+.char-tabs [role=tab]:hover{scale:1.03;box-shadow:0 8px 18px #4b2f7a1f}
+.cat-cards>*{transition:scale .28s cubic-bezier(.3,1.6,.5,1),box-shadow .28s,transform .2s}
+.cat-cards>*:hover{scale:1.03}
+/* ボタンは「ぷにっ」と持ち上がって、押すとへこむ */
+.btn{transition:transform .18s,box-shadow .18s,scale .28s cubic-bezier(.3,1.6,.5,1)}
+.btn:hover{transform:translateY(-1px);scale:1.03;box-shadow:0 7px 0 #1a0f30,0 14px 20px #2e1b4f2e}
+.btn:active{transform:translateY(4px);scale:1;box-shadow:0 2px 0 #1a0f30}
+.letter:focus-visible,.note:focus-visible,.intro-card:focus-visible,.quick a:focus-visible,.btn:focus-visible{outline:3px solid var(--lav);outline-offset:3px}
+
+/* ---- スマホ：数を絞って、小さく ---- */
+@media (max-width:860px){
+  .sd{width:calc(var(--w,80px)*.78);pointer-events:none!important}
+  .sd:not(.sd-m){display:none}
+  [data-time=night] .sd-night:not(.sd-m){display:none}
+  body::before{background-size:300px 300px}
+  .sd-pola{--w:150px}
+}
+@media (hover:none){.sd.in:hover{scale:1}}
+@media (prefers-reduced-motion:reduce){
+  .sd{opacity:1;scale:1;animation:none!important;transition:none!important}
+  .sd .lid{animation:none!important}
+  .letter:hover,.note:hover,.intro-card:hover,.quick a:hover,.video:hover,.track:hover,.episodes a:hover,.btn:hover,.char-tabs [role=tab]:hover,.cat-cards>*:hover{scale:1}
+}

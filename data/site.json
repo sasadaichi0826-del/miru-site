@@ -2857,6 +2857,12 @@
   ],
   "links": [
     {
+      "label": "ライブ配信",
+      "sub": "配信中はここで見られます",
+      "url": "https://hoshimugi-miru-live.netlify.app/",
+      "icon": "live"
+    },
+    {
       "label": "YouTube",
       "sub": "動画・MV",
       "url": "https://www.youtube.com/channel/UCGLhMQNMA7aE6UiMb7WhvnQ",

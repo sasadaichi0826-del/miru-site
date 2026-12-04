@@ -51,6 +51,7 @@
     x: '<svg viewBox="0 0 24 24"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L2 3h6.4l4.4 5.8Zm-1.1 16.2h1.7L7.4 4.7H5.5Z"/></svg>',
     note: '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6Zm8 1.5V8h3.5M8.5 11h8M8.5 14h8M8.5 17h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     music: '<svg viewBox="0 0 24 24"><path d="M9 18.5a2.5 2.5 0 1 1-2.5-2.5c.5 0 1 .1 1.5.4V5l11-2v12.5a2.5 2.5 0 1 1-2.5-2.5c.5 0 1 .1 1.5.4V6.4L9 8Z"/></svg>',
+    live: '<svg viewBox="0 0 24 24"><path d="M4 6h12a2 2 0 0 1 2 2v1.5l4-2.5v10l-4-2.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/></svg>',
     stamp: '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16l-5.4 3 1.2-6-4.5-4.2 6.1-.7Z"/></svg>'
   };
   const linkColors = ['#f08aa8', '#9b8ad6', '#7cc4a4', '#8fb8ea', '#f0b860'];
@@ -87,7 +88,7 @@
   $('#hero-name').innerHTML = `${esc(p.name.slice(0, 2))}<span>${esc(p.name.slice(2))}</span>`;
   const t = p.tagline;
   $('#tagline').innerHTML = t.slice(0, -1).map(esc).join('<br>') + `<br><em>${esc(t.at(-1))}</em>`;
-  const quickKeys = ['x', 'youtube', 'note'];
+  const quickKeys = ['live', 'x', 'youtube', 'note'];
   $('#quick-links').innerHTML = data.links.filter(l => quickKeys.includes(l.icon))
     .sort((a, b) => quickKeys.indexOf(a.icon) - quickKeys.indexOf(b.icon))
     .map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener"><span class="qi" style="background:${linkColors[data.links.indexOf(l) % 5]}">${icons[l.icon]}</span>${esc(l.label)}</a>`).join('');
