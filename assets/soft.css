@@ -103,3 +103,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;ba
   .sd .lid{animation:none!important}
   .letter:hover,.note:hover,.intro-card:hover,.quick a:hover,.video:hover,.track:hover,.episodes a:hover,.btn:hover,.char-tabs [role=tab]:hover,.cat-cards>*:hover{scale:1}
 }
+
+/* ---- ボックスを少し半透明に（昼のみ。夜はもともと半透明） ---- */
+:root:not([data-time=night]) .file,
+:root:not([data-time=night]) .letter,
+:root:not([data-time=night]) .intro-card{background-color:color-mix(in srgb,var(--card) 72%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}

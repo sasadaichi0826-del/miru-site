@@ -214,8 +214,6 @@
   const cast = [...byCat('キャラクター設定'), ...byCat('メカニック')].filter(g => g.thumb);
   $('#story-cast').innerHTML = cast.length ? `<p class="label">CAST &amp; MECHA</p><div class="cast-row">${cast.map(g => `<figure class="rv" data-cast="${G.indexOf(g)}">${img(g, 400)}<figcaption>${esc(g.title)}</figcaption></figure>`).join('')}</div>` : '';
   $('#story-cast').addEventListener('click', e => { const f = e.target.closest('[data-cast]'); if (f) openLightbox(cast, cast.indexOf(G[+f.dataset.cast])); });
-  $('#note-list').innerHTML = (data.notes || []).map(n =>
-    `<a class="note rv" href="${esc(n.url)}" target="_blank" rel="noopener"><strong>${esc(n.title)}</strong><p>${esc(n.body)}</p><small>${esc(n.credit)}</small><span class="go">noteで読む ↗</span></a>`).join('');
 
   // ---- ギャラリー（Codex版：ステージ＋一覧）＋カテゴリカード ----
   const cats = ['すべて', ...new Set(G.map(g => g.category))];
