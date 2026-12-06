@@ -152,6 +152,7 @@ export function setupRender(env) {
     brows.R.update(); brows.L.update(); nose.update(); pin.update(); cheeks[0].update(); cheeks[1].update();
     const o = [0, 0];
     for (const p of parts) {
+      if (p.diff && p.alpha() <= 0.003) continue;
       const m = p.mesh, r = m.rest, d = m.pos;
       for (let k = 0; k < m.n; k++) { p.deform(r[k * 2], r[k * 2 + 1], o); d[k * 2] = o[0]; d[k * 2 + 1] = o[1]; }
       uploadPos(m);
@@ -180,6 +181,8 @@ export function setupRender(env) {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, maskTex);
 
     // --- 本描画 ---
+    const bt = env.baseTint || [1, 1, 1];
+    gl.uniform3f(U.uTint, bt[0], bt[1], bt[2]);
     gl.clear(gl.COLOR_BUFFER_BIT);
     for (const d of draws) {
       if (d.mouth) { setBlend(false); makeLayer(keyMouth.draw, FACE, NONE); continue; }
@@ -199,10 +202,10 @@ export function setupRender(env) {
       if (a <= 0.003) continue;
       setBlend(L.blend === 'multiply');
       setMask(p.lashFree && tune.lash > 0 ? NONE : p.sel1, p.sel2);   // まつげは、顔の輪郭の外へ出てよい（白目と瞳は、顔の中だけ）
-      if (d.tint) gl.uniform3fv(U.uTint, d.tint);
+      if (d.tint) gl.uniform3f(U.uTint, d.tint[0] * bt[0], d.tint[1] * bt[1], d.tint[2] * bt[2]);
       drawRaw(p.mesh, p.tex, a);
-      if (d.tint) gl.uniform3f(U.uTint, 1, 1, 1);
+      if (d.tint) gl.uniform3f(U.uTint, bt[0], bt[1], bt[2]);
     }
   }
-  return { F, render };
+  return { F, render, smileSide };
 }
