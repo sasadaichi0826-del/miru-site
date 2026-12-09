@@ -5,7 +5,16 @@
 .miru-grid.is-broadcast{grid-template-columns:minmax(0,1fr)!important;gap:0}
 .miru-grid.is-broadcast .miru-stage-card{padding:0;border:0;border-radius:0;box-shadow:none;background:none;gap:0}
 .miru-grid.is-broadcast .miru-stage-card:before{display:none}
-.miru-grid.is-broadcast .miru-stage-card>*:not(.miru-stage-frame){display:none}
+/* 設定ウィジェット：ステージ下のツールバー（背景・コメント欄・字幕・サイズ・位置調整など）を、
+   全画面のままでも右下に浮かぶパネルとして出せるようにする（歯車ボタン or ステージ右下にマウスで開閉） */
+.miru-grid.is-broadcast .miru-stage-card>*:not(.miru-stage-frame):not(.miru-stage-toolbar){display:none}
+.miru-grid.is-broadcast .miru-stage-toolbar{display:none;position:fixed;right:16px;bottom:78px;width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 150px);overflow:auto;z-index:80;padding:14px;border-radius:22px;background:#faf6fff2;border:2px solid #b9a7e6;box-shadow:0 18px 50px #0007;color:#3a2c55}
+.miru-page[data-theme=night] .miru-grid.is-broadcast .miru-stage-toolbar{background:#261844f2;color:#f3ecff}
+html.miru-widget-open .miru-grid.is-broadcast .miru-stage-toolbar{display:block}
+#miru-widget-btn{position:fixed;right:16px;bottom:16px;z-index:90;width:48px;height:48px;border-radius:50%;border:2px solid #b9a7e6;background:#faf6ffe6;color:#4b2f7a;font-size:24px;line-height:1;cursor:pointer;opacity:.22;transition:opacity .2s,transform .2s;display:none}
+#miru-widget-btn:hover,html.miru-widget-open #miru-widget-btn{opacity:1}
+#miru-widget-btn:active{transform:scale(.94)}
+html.miru-has-broadcast #miru-widget-btn{display:block}
 .miru-grid.is-broadcast .miru-stage-frame,
 .miru-grid.is-broadcast.is-cinema-room .miru-stage-frame.has-video-overlay{width:100vw!important;max-width:none!important;height:100dvh!important;max-height:none!important;aspect-ratio:auto!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin:0}
 /* ヘッダーは右上に隠しておき、マウスを乗せたときだけ出す（「🎛 操作パネル」で戻れるように） */
