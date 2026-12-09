@@ -25,6 +25,8 @@ legend{font-weight:900;padding:0 8px;color:var(--plum)}
 label{display:block;font-weight:700;font-size:12px;margin:10px 0 3px;color:#6b5a8a}
 input[type=text],textarea{width:100%;border:2px solid var(--line);border-radius:10px;padding:8px 10px;font:500 14px "Zen Maru Gothic";color:var(--ink);background:#fffdf9}
 textarea{min-height:84px;resize:vertical}
+select{width:100%;border:2px solid var(--line);border-radius:10px;padding:8px 10px;font:500 14px "Zen Maru Gothic";color:var(--ink);background:#fffdf9}
+.ttsmsg{font-size:12px;font-weight:700;color:#6b5a8a}.ttsmsg.err{color:#b4233a}.ttsmsg.ok{color:#1d7a43}
 small.h{display:block;color:#8a7ca5;font-size:11px;margin-top:2px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .tagpick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
@@ -82,6 +84,29 @@ small.h{display:block;color:#8a7ca5;font-size:11px;margin-top:2px}
     <textarea id="tickerB" rows="3"></textarea>
   </fieldset>
 
+  <fieldset><legend>読み上げテスト（TTS）</legend>
+    <label for="ttsText">読み上げる文（入力したとおりに、そのまま読みます）</label>
+    <textarea id="ttsText" rows="3" placeholder="例：こんにちは、星麦みるです。マイクテスト中です。"></textarea>
+    <div class="row">
+      <div style="flex:1;min-width:220px"><label for="ttsVoice">声</label><select id="ttsVoice"></select></div>
+      <div style="flex:1;min-width:200px"><label for="ttsModel">モデル</label>
+        <select id="ttsModel"><option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts（軽い）</option><option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts</option></select></div>
+    </div>
+    <label for="ttsStyle">話し方の指示（なしでもOK）</label>
+    <input type="text" id="ttsStyle" placeholder="例：やさしく、ゆっくり">
+    <div class="row" style="margin-top:12px">
+      <button type="button" class="btn dark" id="ttsPlay">🔊 読み上げる</button>
+      <button type="button" class="btn" id="ttsStop">■ 止める</button>
+      <span id="ttsMsg" class="ttsmsg"></span>
+    </div>
+    <div id="ttsKeyBox" style="margin-top:10px">
+      <label for="ttsKey">Gemini APIキー</label>
+      <div class="row"><input type="password" id="ttsKey" autocomplete="off" placeholder="スタジオに保存済みのキーを自動で使います" style="flex:1"><button type="button" class="btn" id="ttsKeySave">保存</button></div>
+      <small class="h" id="ttsKeyState"></small>
+    </div>
+    <small class="h">キーはこのブラウザの中にだけ保存され、スタジオと共通です。読み上げの音はこの操作パネルから出ます（配信の音声ではありません）。</small>
+  </fieldset>
+
   <div class="row"><button type="button" class="btn" id="reset">初期値に戻す</button><small class="h">変更は入力と同時にステージへ反映されます。</small></div>
 </main>
 <script src="shared.js"></script>
@@ -135,6 +160,77 @@ $('#reset').onclick = () => { if (confirm('入力した内容を初期値に戻�
 function ping() { MB.ping(n => { const c = $('#conn'); c.className = 'conn ' + (n ? 'ok' : 'ng'); c.textContent = n ? `つながってる（配信画面 ${n}枚）` : '配信画面が見つかりません'; }); }
 fill(MB.state); ping(); setInterval(ping, 3000);
 MB.onChange((st, from) => { if (from !== 'local') { fill(st); } });
+
+// ===== 読み上げテスト（Gemini TTS）。入力した文をそのまま送って鳴らす =====
+(() => {
+  const K = { key: 'miru_gemini_tts_api_key', voice: 'miru_gemini_tts_voice', model: 'miru_gemini_tts_model' };
+  const ls = { get: k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} } };
+  const VOICES = [['voice_tw8nzk6afkkb', '🌟 星麦みる専用ボイス'], ['voice_dy7mwynqcp2i', '🌙 つきみ専用ボイス'], ['voice_ta682k2foxzk', '💖 りなちゃん専用ボイス'], ['Leda', 'Leda（若々しく可愛い）'], ['Aoede', 'Aoede（軽やかで明るい）'], ['Zephyr', 'Zephyr（透明感のある声）'], ['Autonoe', 'Autonoe（やわらかく明るい）'], ['Callirrhoe', 'Callirrhoe（ふんわり優しい）'], ['Kore', 'Kore（はっきり元気）']];
+  const vSel = $('#ttsVoice'), mSel = $('#ttsModel'), msg = $('#ttsMsg');
+  VOICES.forEach(([id, label]) => { const o = document.createElement('option'); o.value = id; o.textContent = label; vSel.append(o); });
+  const savedVoice = ls.get(K.voice) || VOICES[0][0];
+  if (!VOICES.some(v => v[0] === savedVoice)) { const o = document.createElement('option'); o.value = savedVoice; o.textContent = 'カスタム: ' + savedVoice; vSel.append(o); }
+  vSel.value = savedVoice;
+  mSel.value = ls.get(K.model) === 'gemini-3.8-flash-tts' ? 'gemini-3.8-flash-tts' : 'gemini-3.8-flash-lite-tts';
+  const say = (t, c) => { msg.textContent = t; msg.className = 'ttsmsg ' + (c || ''); };
+  const keyState = () => { const has = !!ls.get(K.key); $('#ttsKeyState').textContent = has ? '✔ キーは保存済みです（入力欄は空のままでOK）' : '⚠ キーが未設定です。ここに入れて「保存」を押してください。'; };
+  keyState();
+  $('#ttsKeySave').onclick = () => { const v = $('#ttsKey').value.trim(); if (v) { ls.set(K.key, v); $('#ttsKey').value = ''; } keyState(); };
+
+  let ctx = null, src = null, ctl = null;
+  const stop = () => { try { ctl && ctl.abort(); } catch {} try { src && src.stop(); } catch {} src = null; ctl = null; };
+  $('#ttsStop').onclick = () => { stop(); say('止めました'); };
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+  async function request(model, text, style, voice, key, signal) {
+    const voiceConfig = voice.startsWith('voice_') ? { voice } : { prebuiltVoiceConfig: { voiceName: voice } };
+    const run = async withStyle => {
+      const part = withStyle && style ? { text, speechMetadata: { style } } : { text };
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [part] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig } } })
+      });
+      return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
+    };
+    let r = await run(true);
+    if (!r.ok && r.status === 400 && /speechMetadata|Unknown name/i.test(String(r.data?.error?.message || ''))) r = await run(false);
+    return r;
+  }
+
+  $('#ttsPlay').onclick = async () => {
+    const text = $('#ttsText').value.trim();
+    const key = ls.get(K.key);
+    if (!text) return say('読み上げる文を入力してください', 'err');
+    if (!key) return say('APIキーが未設定です', 'err');
+    stop(); ctl = new AbortController();
+    const voice = vSel.value, pref = mSel.value, style = $('#ttsStyle').value.trim();
+    const models = pref === 'gemini-3.8-flash-lite-tts' ? ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'] : ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'];
+    say('生成中…');
+    try {
+      let last = '生成に失敗しました', inline = null;
+      for (const m of models) {
+        const r = await request(m, text, style, voice, key, ctl.signal);
+        if (!r.ok) { last = r.data?.error?.message || `HTTP ${r.status}`; if (r.status === 401 || r.status === 403) break; continue; }
+        inline = r.data?.candidates?.[0]?.content?.parts?.find(p => p?.inlineData?.data)?.inlineData;
+        if (inline) break; last = '音声データが返されませんでした';
+      }
+      if (!inline) return say(last, 'err');
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') await ctx.resume();
+      const bytes = b64(inline.data); let buf;
+      if (/audio\/(wav|x-wav|mpeg|mp3|ogg|webm|mp4|aac|flac)/i.test(inline.mimeType || '') || String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF') buf = await ctx.decodeAudioData(bytes.buffer.slice(0));
+      else {
+        const rate = +((inline.mimeType || '').match(/rate=(\d+)/i)?.[1]) || 24000, n = bytes.length >> 1, dv = new DataView(bytes.buffer, bytes.byteOffset, n * 2), f = new Float32Array(n);
+        for (let i = 0; i < n; i++) f[i] = dv.getInt16(i * 2, true) / 32768;
+        buf = ctx.createBuffer(1, n, rate); buf.copyToChannel(f, 0);
+      }
+      src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+      src.onended = () => say('読み上げ完了', 'ok');
+      src.start(); say(`再生中（${buf.duration.toFixed(1)}秒）`, 'ok');
+    } catch (e) { if (e.name !== 'AbortError') say(String(e.message || e), 'err'); }
+  };
+  addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && document.activeElement === $('#ttsText')) $('#ttsPlay').click(); });
+})();
 </script>
 </body>
 </html>
