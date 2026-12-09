@@ -1,0 +1,14 @@
+/* 配信ビュー（?obs=1 / 「📺 配信ビュー」ボタン）のとき、ステージを画面いっぱいに広げる上書きCSS。
+   ビルド済みの assets には触らず、これだけで左右の余白を埋める。消せば元に戻る。 */
+.miru-page:has(.miru-grid.is-broadcast){padding:0!important;min-height:100dvh;overflow:hidden;background-image:none}
+.miru-page:has(.miru-grid.is-broadcast) .miru-shell{max-width:none!important;margin:0;gap:0;padding:0}
+.miru-grid.is-broadcast{grid-template-columns:minmax(0,1fr)!important;gap:0}
+.miru-grid.is-broadcast .miru-stage-card{padding:0;border:0;border-radius:0;box-shadow:none;background:none;gap:0}
+.miru-grid.is-broadcast .miru-stage-card:before{display:none}
+.miru-grid.is-broadcast .miru-stage-card>*:not(.miru-stage-frame){display:none}
+.miru-grid.is-broadcast .miru-stage-frame,
+.miru-grid.is-broadcast.is-cinema-room .miru-stage-frame.has-video-overlay{width:100vw!important;max-width:none!important;height:100dvh!important;max-height:none!important;aspect-ratio:auto!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin:0}
+/* ヘッダーは右上に隠しておき、マウスを乗せたときだけ出す（「🎛 操作パネル」で戻れるように） */
+.miru-page:has(.miru-grid.is-broadcast) .miru-header{position:fixed;top:0;right:0;z-index:50;opacity:0;transition:opacity .2s}
+.miru-page:has(.miru-grid.is-broadcast) .miru-header:hover{opacity:1}
+.miru-page:has(.miru-grid.is-broadcast) .miru-footer{display:none}
