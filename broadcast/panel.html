@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ほしむぎ中継局 ― 操作パネル</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{--ink:#3a2c55;--plum:#4b2f7a;--lav:#b9a7e6;--soft:#efe8ff;--line:#e4dbf7;--pink:#ff7a8c}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Zen Maru Gothic",system-ui,sans-serif;background:#faf6ff;color:var(--ink);line-height:1.6;font-size:14px}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid var(--line);padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h1{margin:0;font-size:16px;font-weight:900;flex:1;min-width:150px}
+.conn{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:#eee;color:#777}
+.conn.ok{background:#d9f7e4;color:#1d7a43}
+.conn.ng{background:#ffe3e6;color:#b4233a}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px 4px}
+.modes button{padding:16px 8px;border-radius:18px;border:3px solid var(--line);background:#fff;font:900 16px "Zen Maru Gothic";color:var(--plum);cursor:pointer;text-align:center}
+.modes button small{display:block;font-weight:500;font-size:11px;color:#7a6b94}
+.modes button.on{background:var(--plum);color:#fff;border-color:var(--plum)}.modes button.on small{color:#e4dbf7}
+main{padding:6px 14px 40px;max-width:760px;margin:0 auto}
+fieldset{border:2px solid var(--line);border-radius:16px;background:#fff;margin:12px 0;padding:6px 14px 12px}
+legend{font-weight:900;padding:0 8px;color:var(--plum)}
+label{display:block;font-weight:700;font-size:12px;margin:10px 0 3px;color:#6b5a8a}
+input[type=text],textarea{width:100%;border:2px solid var(--line);border-radius:10px;padding:8px 10px;font:500 14px "Zen Maru Gothic";color:var(--ink);background:#fffdf9}
+textarea{min-height:84px;resize:vertical}
+small.h{display:block;color:#8a7ca5;font-size:11px;margin-top:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tagpick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tagpick button{border:2px solid var(--line);background:#fff;border-radius:99px;padding:4px 14px;font:700 13px "Zen Maru Gothic";cursor:pointer;color:var(--plum)}
+.tagpick button.on{background:var(--lav);border-color:var(--lav)}
+.btn{display:inline-block;padding:8px 16px;border-radius:99px;border:2px solid var(--lav);background:#fff;color:var(--plum);font:900 13px "Zen Maru Gothic";cursor:pointer;text-decoration:none}
+.btn.dark{background:var(--plum);color:#fff;border-color:var(--plum)}
+.saved{font-size:12px;color:#1d7a43;font-weight:700;opacity:0;transition:opacity .3s}.saved.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>ほしむぎ中継局 操作パネル</h1>
+  <span class="saved" id="saved">✔ 反映した</span>
+  <span class="conn" id="conn">ステージ確認中…</span>
+  <a class="btn" href="stage.html" target="miru-stage" id="openStage">配信画面を開く ↗</a>
+</header>
+
+<div class="modes">
+  <button type="button" data-mode="A"><span>A　通常モード</span><small>ニューススタジオ型（キー：1）</small></button>
+  <button type="button" data-mode="B"><span>B　調査モード</span><small>深掘り中・資料ボード（キー：2）</small></button>
+</div>
+
+<main>
+  <fieldset><legend>共通</legend>
+    <div class="row">
+      <div><label for="onair">ON AIR の時刻</label><input type="text" id="onair" style="width:110px"></div>
+      <label style="margin-top:24px"><input type="checkbox" id="guides"> ショート切り抜きの安全圏ガイドを表示（点線）</label>
+    </div>
+  </fieldset>
+
+  <fieldset><legend>A　通常モード</legend>
+    <label for="tarekomi">本日のタレコミ（1行1件：質問 ｜ 特派員名）</label>
+    <textarea id="tarekomi" rows="4"></textarea>
+    <label for="memo">今日の観察メモ</label>
+    <textarea id="memo" rows="3"></textarea>
+    <label>タグ（いま光らせるもの）</label>
+    <div class="tagpick" id="tagpick"></div>
+    <label for="tags">タグの一覧（1行1つ）</label>
+    <textarea id="tags" rows="4"></textarea>
+    <label for="tickerA">下のテロップ（1行1件）</label>
+    <textarea id="tickerA" rows="4"></textarea>
+  </fieldset>
+
+  <fieldset><legend>B　調査モード</legend>
+    <label for="rKick">上の小見出し</label><input type="text" id="rKick">
+    <label for="rTitle">タイトル</label><input type="text" id="rTitle">
+    <label for="rLead">リード文</label><input type="text" id="rLead">
+    <label for="rBars">グラフ（1行1本：ラベル ｜ 値(0〜100) ｜ 色 例 #7ea6ff）</label>
+    <textarea id="rBars" rows="5"></textarea>
+    <label for="rNote">まとめの文</label><textarea id="rNote" rows="3"></textarea>
+    <label for="rCmts">特派員コメント（1行1件：名前 ｜ コメント）</label>
+    <textarea id="rCmts" rows="5"></textarea>
+    <label for="tickerB">下のテロップ（1行1件）</label>
+    <textarea id="tickerB" rows="3"></textarea>
+  </fieldset>
+
+  <div class="row"><button type="button" class="btn" id="reset">初期値に戻す</button><small class="h">変更は入力と同時にステージへ反映されます。</small></div>
+</main>
+<script src="shared.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const MB = window.MiruBroadcast;
+const lines = v => v.split('\n').map(x => x.trim()).filter(Boolean);
+const pair = l => { const i = l.search(/[|｜]/); return i < 0 ? [l.trim(), ''] : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; };
+const join = (a, f) => a.map(f).join('\n');
+
+function fill(st) {
+  $('#onair').value = st.onair; $('#guides').checked = !!st.guides;
+  $('#tarekomi').value = join(st.tarekomi, t => `${t.q} ｜ ${t.who}`);
+  $('#memo').value = st.memo.text; $('#tags').value = st.memo.tags.join('\n');
+  $('#tickerA').value = st.ticker.join('\n');
+  const r = st.research;
+  $('#rKick').value = r.kicker; $('#rTitle').value = r.title; $('#rLead').value = r.lead; $('#rNote').value = r.note;
+  $('#rBars').value = join(r.bars, b => `${b.label} ｜ ${b.v} ｜ ${b.c}`);
+  $('#rCmts').value = join(r.comments, c => `${c.n} ｜ ${c.t}`);
+  $('#tickerB').value = r.ticker.join('\n');
+  paintMode(st); paintTags(st);
+}
+function paintMode(st) { document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === st.mode)); }
+function paintTags(st) {
+  const box = $('#tagpick'); box.replaceChildren();
+  st.memo.tags.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = i === st.memo.active ? 'on' : ''; b.onclick = () => { const n = MB.clone(MB.state); n.memo.active = i; commit(n); paintTags(n); }; box.append(b); });
+}
+function read() {
+  const st = MB.clone(MB.state);
+  st.onair = $('#onair').value.trim() || '20:00'; st.guides = $('#guides').checked;
+  st.tarekomi = lines($('#tarekomi').value).map(l => { const [q, who] = pair(l); return { q, who }; });
+  st.memo.text = $('#memo').value.trim(); st.memo.tags = lines($('#tags').value);
+  if (st.memo.active >= st.memo.tags.length) st.memo.active = 0;
+  st.ticker = lines($('#tickerA').value);
+  const r = st.research;
+  r.kicker = $('#rKick').value; r.title = $('#rTitle').value; r.lead = $('#rLead').value; r.note = $('#rNote').value.trim();
+  r.bars = lines($('#rBars').value).map(l => { const p = l.split(/[|｜]/).map(x => x.trim()); return { label: p[0] || '', v: Math.max(0, Math.min(100, parseFloat(p[1]) || 0)), c: p[2] || '#7ea6ff' }; });
+  r.comments = lines($('#rCmts').value).map(l => { const [n, t] = pair(l); return { n, t }; });
+  r.ticker = lines($('#tickerB').value);
+  return st;
+}
+let savedT;
+function commit(st) { MB.set(st); const s = $('#saved'); s.classList.add('on'); clearTimeout(savedT); savedT = setTimeout(() => s.classList.remove('on'), 900); }
+let deb;
+document.querySelectorAll('input,textarea').forEach(e => e.addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(() => { const st = read(); commit(st); paintTags(st); }, 250); }));
+function setMode(m) { const st = MB.clone(MB.state); st.mode = m; commit(st); paintMode(st); }
+document.querySelectorAll('.modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === '1') setMode('A'); if (e.key === '2') setMode('B'); });
+$('#reset').onclick = () => { if (confirm('入力した内容を初期値に戻しますか？')) { const st = MB.clone(MB.DEFAULT); commit(st); fill(st); } };
+// 配信画面が開いているか（同じブラウザ内のとき）を定期的に確認
+function ping() { MB.ping(n => { const c = $('#conn'); c.className = 'conn ' + (n ? 'ok' : 'ng'); c.textContent = n ? `つながってる（配信画面 ${n}枚）` : '配信画面が見つかりません'; }); }
+fill(MB.state); ping(); setInterval(ping, 3000);
+MB.onChange((st, from) => { if (from !== 'local') { fill(st); } });
+</script>
+</body>
+</html>

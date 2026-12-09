@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ほしむぎ中継局 ― 配信画面</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{--bg1:#2a1d4d;--bg2:#3b2a6b;--ink:#f6f0ff;--muted:#cbbbe8;--card:#2c2054;--line:#ffffff30;--lav:#cdbff0;--cream:#fff0c8;--pink:#ff7a8c;--font:"Zen Maru Gothic","M PLUS Rounded 1c",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#4a3d82,#2a1d4d 60%,#1c1236);font-family:var(--font);color:var(--ink)}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:radial-gradient(ellipse at 50% 28%,#463a7e,#2c2054 58%,#211741)}
+.abs{position:absolute}
+/* ロゴ・ON AIR */
+.logo{left:40px;top:28px;padding:14px 22px;background:var(--lav);color:#4b2f7a;font-weight:900;font-size:44px;letter-spacing:.02em;font-style:italic;box-shadow:0 6px 18px #0004;transition:all .5s}
+.b .logo{font-size:34px;padding:10px 18px}
+.pill{right:40px;top:28px;display:flex;align-items:center;gap:18px;padding:16px 34px;border:3px solid var(--line);border-radius:99px;font-weight:900;font-size:34px;background:#ffffff10}
+.pill i{width:22px;height:22px;border-radius:50%;background:#ff4d5f;box-shadow:0 0 14px #ff4d5f;animation:blink 1.6s infinite}
+.pill b{letter-spacing:.14em}.pill span{font-weight:500;opacity:.9}
+.pill em{font-style:normal;color:var(--pink)}
+@keyframes blink{50%{opacity:.35}}
+/* カード */
+.card{background:#ffffff14;border:2px solid var(--line);border-radius:32px;padding:22px 26px}
+.chip{display:inline-block;padding:4px 16px;border-radius:12px;background:var(--cream);color:#4b2f7a;font-weight:900;font-size:26px;margin-right:12px}
+.card h2{margin:0 0 12px;font-size:34px;font-weight:900;display:flex;align-items:center}
+.tk{padding:12px 22px;margin-bottom:10px;border-radius:18px;background:#ffffff12;border-left:6px solid var(--lav)}
+.tk b{display:block;font-size:32px;font-weight:900;line-height:1.3}.tk small{font-size:22px;color:var(--muted)}
+.memo p{margin:0 0 14px;font-size:26px;line-height:1.6}
+.tags{display:flex;gap:12px;flex-wrap:wrap}.tags span{padding:5px 18px;border-radius:99px;border:2px solid var(--line);font-weight:900;font-size:22px}
+.tags span.on{background:var(--lav);color:#4b2f7a;border-color:var(--lav)}
+/* 両モードのレイヤー */
+.layer{transition:opacity .55s,transform .55s}
+.a-only{opacity:1}.b-only{opacity:0;pointer-events:none;transform:translateY(24px)}
+.b .a-only{opacity:0;transform:translateY(-24px);pointer-events:none}.b .b-only{opacity:1;transform:none;pointer-events:auto}
+#left{left:40px;top:140px;width:620px;display:flex;flex-direction:column;gap:18px}
+/* みる（スタジオ）：A=右の大きい枠 / B=右下ワイプ */
+#miru{left:1010px;top:130px;width:870px;height:850px;border-radius:36px;border:5px solid var(--lav);overflow:hidden;background:#2c2054;box-shadow:0 18px 50px #0006;transition:all .7s cubic-bezier(.6,.1,.2,1)}
+#miru iframe{width:100%;height:100%;border:0;display:block}
+.b #miru{left:1370px;top:640px;width:510px;height:330px;border-radius:26px;border:4px solid var(--cream)}
+.live{position:absolute;left:14px;top:12px;z-index:2;padding:4px 14px;border-radius:10px;background:#ff5a6e;font-weight:900;font-size:22px;opacity:0;transition:opacity .4s}
+.b .live{opacity:1}
+/* B：資料ボード */
+#board{left:40px;top:140px;width:1290px;height:790px;padding:36px 44px}
+.kick{font-size:28px;font-weight:700;color:var(--muted);letter-spacing:.14em}
+#rTitle{margin:6px 0 6px;font-size:72px;font-weight:900;color:var(--cream);line-height:1.15}
+#rLead{margin:0 0 18px;font-size:34px}
+#chart{display:flex;align-items:flex-end;gap:34px;height:290px;padding:24px 30px 0;border-radius:24px;background:#00000026}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100%;text-align:center}
+.bar div{border-radius:14px 14px 0 0;transition:height .7s cubic-bezier(.3,1.4,.5,1)}
+.bar span{font-size:26px;color:var(--muted);padding:10px 0 12px;font-weight:700}
+#rNote{margin:20px 0 0;font-size:36px;line-height:1.7}
+#cmts{left:1370px;top:140px;width:510px;height:480px;padding:20px 24px;overflow:hidden}
+#cmts h3{margin:0 0 10px;font-size:30px;font-weight:900}
+.cm{padding:8px 16px;margin-bottom:8px;border-radius:14px;background:#ffffff14;font-size:23px;line-height:1.4}
+.cm b{color:var(--lav);margin-right:12px}
+/* テロップ */
+#tick{left:0;right:0;bottom:0;height:74px;display:flex;align-items:center;gap:26px;padding:0 24px;background:#150d2c;border-top:4px solid var(--lav);z-index:5}
+#badge{padding:8px 26px;border-radius:14px;background:#ff6a5e;color:#fff;font-weight:900;font-size:34px;flex:none;transition:background .4s}
+.b #badge{background:#3a2c6e;border:2px solid var(--lav);color:var(--ink)}
+#tickTx{flex:1;overflow:hidden;white-space:nowrap;font-weight:900;font-size:34px}
+#tickTx span{display:inline-block;padding-right:80px}
+#tickTx.run span{animation:run 28s linear infinite}
+@keyframes run{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+/* 安全圏ガイド */
+.guide{top:0;bottom:74px;border-left:3px dashed #ffffff55;display:none;z-index:9}
+.guide em{position:absolute;top:130px;left:10px;font:700 22px var(--font);color:#ffffff88;font-style:normal;white-space:nowrap}
+.guides .guide{display:block}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="abs logo">((☆ほしむぎ中継局</div>
+  <div class="abs pill" id="pill"></div>
+
+  <!-- A -->
+  <div class="abs layer a-only" id="left">
+    <section class="card"><h2><span class="chip">特派員</span>本日のタレコミ</h2><div id="tkList"></div></section>
+    <section class="card memo"><h2><span class="chip">観察</span>今日の観察メモ</h2><p id="memoTx"></p><div class="tags" id="memoTags"></div></section>
+  </div>
+
+  <!-- B -->
+  <section class="abs card layer b-only" id="board">
+    <div class="kick" id="rKick"></div>
+    <h1 id="rTitle"></h1>
+    <p id="rLead"></p>
+    <div id="chart"></div>
+    <p id="rNote"></p>
+  </section>
+  <aside class="abs card layer b-only" id="cmts"><h3>特派員コメント</h3><div id="cmList"></div></aside>
+
+  <!-- みる（スタジオを埋め込み） -->
+  <div class="abs" id="miru"><span class="live">LIVE</span><iframe id="miruFrame" title="星麦みる" allow="autoplay; microphone; camera"></iframe></div>
+
+  <div class="abs" id="tick"><span id="badge"></span><div id="tickTx"><span></span></div></div>
+  <div class="abs guide" style="left:656px"><em>ショート切り抜き 安全圏</em></div>
+  <div class="abs guide" style="left:1264px"></div>
+</div>
+<script src="shared.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+MiruBroadcast.setRole('stage');
+// 画面サイズに合わせて 1920×1080 を拡縮（余白は背景色で埋まる）
+const stage = $('#stage');
+
+const fit2 = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `scale(${k})`; stage.style.left = (innerWidth - 1920 * k) / 2 + 'px'; stage.style.top = (innerHeight - 1080 * k) / 2 + 'px'; };
+stage.style.transformOrigin = '0 0'; addEventListener('resize', fit2); fit2();
+
+// みるのスタジオ（配信ビュー）。?miru=0 で外す、?miru=URL で差し替え
+const q = new URLSearchParams(location.search);
+const miruUrl = q.get('miru');
+if (miruUrl !== '0') $('#miruFrame').src = miruUrl && miruUrl !== '1' ? miruUrl : '../studio/?obs=1';
+else $('#miru').style.display = 'none';
+
+function setTicker(items, badge) {
+  $('#badge').textContent = badge;
+  const t = $('#tickTx'), s = t.firstElementChild;
+  s.textContent = items.filter(Boolean).join('　／　');
+  t.classList.remove('run');
+  requestAnimationFrame(() => { if (s.scrollWidth > t.clientWidth) { s.textContent += '　／　' + s.textContent; t.classList.add('run'); } });
+}
+
+function render(st) {
+  const isB = st.mode === 'B';
+  document.body.classList.toggle('guides', !!st.guides);
+  stage.classList.toggle('b', isB);
+  // ON AIR / 調査モード
+  const pill = $('#pill'); pill.replaceChildren();
+  if (isB) { pill.append(el('b', '', '調査モード'), el('em', '', '深掘り中')); }
+  else { pill.append(el('i'), el('b', '', 'ON AIR'), el('span', '', st.onair)); }
+  // タレコミ
+  const tl = $('#tkList'); tl.replaceChildren();
+  st.tarekomi.forEach(t => { const d = el('div', 'tk'); d.append(el('b', '', t.q), el('small', '', t.who)); tl.append(d); });
+  // 観察メモ
+  $('#memoTx').textContent = st.memo.text;
+  const tg = $('#memoTags'); tg.replaceChildren();
+  st.memo.tags.forEach((t, i) => tg.append(el('span', i === st.memo.active ? 'on' : '', t)));
+  // 調査資料
+  const r = st.research;
+  $('#rKick').textContent = r.kicker; $('#rTitle').textContent = r.title; $('#rLead').textContent = r.lead; $('#rNote').textContent = r.note;
+  const ch = $('#chart'), max = Math.max(1, ...r.bars.map(b => +b.v || 0));
+  ch.replaceChildren();
+  r.bars.forEach(b => { const w = el('div', 'bar'); const bar = el('div'); bar.style.background = /^#[0-9a-f]{3,8}$/i.test(b.c) ? b.c : '#7ea6ff'; bar.style.height = Math.round(((+b.v || 0) / max) * 205) + 'px'; w.append(bar, el('span', '', b.label)); ch.append(w); });
+  const cl = $('#cmList'); cl.replaceChildren();
+  r.comments.forEach(c => { const d = el('div', 'cm'); d.append(el('b', '', c.n), document.createTextNode(c.t)); cl.append(d); });
+  setTicker(isB ? r.ticker : st.ticker, isB ? st.badgeB : st.badgeA);
+}
+MiruBroadcast.onChange(render);
+render(MiruBroadcast.state);
+</script>
+</body>
+</html>
