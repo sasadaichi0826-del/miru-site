@@ -44,7 +44,7 @@ function render(s) {
   // 声・みるサイズ
   if (document.activeElement !== $('#avatar')) $('#avatar').value = s.settings.avatar || 'miru';
   document.querySelectorAll('[name=eng]').forEach(r => r.checked = r.value === s.settings.tts);
-  const gs = $('#gStatus'); gs.textContent = (s.hasKey ? 'キー保存済み' : 'キー未設定') + '／' + s.gem.status + `／保存済み音声 ${s.gem.cached}本`; gs.className = 'pill ' + (s.hasKey ? 'ok' : 'warn');
+  const gs = $('#gStatus'); gs.textContent = (s.hasKey ? 'キー保存済み' : 'キー未設定') + '／' + s.gem.status + `／保存済み音声 ${s.gem.cached}本（この声の分）／全${s.gem.total || 0}本`; gs.className = 'pill ' + (s.hasKey ? 'ok' : 'warn');
   if (document.activeElement !== $('#gModel')) $('#gModel').value = s.settings.gModel;
   if (document.activeElement !== $('#gVoice')) $('#gVoice').value = s.settings.gVoice;
   if (document.activeElement !== $('#gStyle')) $('#gStyle').value = s.settings.gStyle;
@@ -59,7 +59,9 @@ function render(s) {
 ch.onmessage = e => {
   const d = e.data || {};
   if (d.type === 'state') { lastMsg = Date.now(); render(d.s); }
-  else if (d.type === 'audit') {
+  else if (d.type === 'voiceArchive') {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d.json], { type: 'application/json' })); a.download = `lottery-voices-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); $('#gProg').textContent = `保存した音声 ${d.count} 本を書き出しました`;
+  } else if (d.type === 'audit') {
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), chainOk: d.chain.ok, entries: d.entries }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `lottery-audit-${new Date().toISOString().replace(/[:.]/g, '-')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     $('#auditChain').textContent = `監査ログ ${d.entries.length} 件をダウンロードしました（ハッシュチェーン：${d.chain.ok ? '✔ 整合' : '✖ ' + d.chain.at + '件目で不整合'}）`;
@@ -109,6 +111,8 @@ $('#gModel').onchange = () => send('settings', { gModel: $('#gModel').value });
 $('#gVoice').onchange = () => send('settings', { gVoice: $('#gVoice').value });
 $('#gStyle').onchange = () => send('settings', { gStyle: $('#gStyle').value });
 $('#tPlay').onclick = () => send('ttsTest', { text: $('#tText').value });
+$('#gExp').onclick = () => send('voiceExport');
+$('#gImp').onchange = async e => { const f = e.target.files[0]; if (f) { send('voiceImport', { json: await f.text() }); e.target.value = ''; } };
 $('#gPre').onclick = () => { if (confirm('全台詞（最大108本）をGeminiで生成して保存します。API利用料がかかる場合があります。実行しますか？')) send('gemPrefetch'); };
 $('#gPreStop').onclick = () => send('gemPrefetchStop');
 for (const [id, key] of [['#mScale', 'miruScale'], ['#mX', 'miruX'], ['#mY', 'miruY']]) $(id).oninput = () => send('settings', { [key]: +$(id).value });

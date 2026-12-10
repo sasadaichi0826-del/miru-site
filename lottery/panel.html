@@ -128,7 +128,7 @@ input[type=range]{vertical-align:middle;width:140px}
       <input type="text" id="tText" value="こんにちは、星麦みるです。声のテストだよ。" style="width:360px"><button id="tPlay" class="go">この声でテスト再生</button>
     </div>
     <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <button id="gPre">全台詞を事前生成（本番前に1回）</button><button id="gPreStop" class="tiny">中止</button>
+      <button id="gPre">全台詞を事前生成（本番前に1回）</button><button id="gExp" class="tiny">保存した音声を書き出す</button><label class="tiny" style="cursor:pointer;border:2px solid var(--lav);border-radius:12px;padding:4px 10px;font-weight:800">音声を読み込む<input type="file" id="gImp" accept="application/json,.json" style="display:none"></label><button id="gPreStop" class="tiny">中止</button>
       <span id="gProg" class="keys"></span>
     </div>
     <div class="keys">事前生成した音声はこのPCのブラウザに保存され、会場でネットが無くても同じ声で再生できます（声・モデル・スタイルを変えたらやり直し）。失敗・遅延時は自動でブラウザ読み上げに切り替わります。</div>
