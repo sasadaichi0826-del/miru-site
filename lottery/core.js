@@ -167,7 +167,7 @@ export function createCore() {
   async function setGemKey(k) { gKey = (k || '').trim(); store.set('geminiKey', gKey); rt.gem.status = gKey ? '準備OK（キー保存済み）' : 'キー未設定'; await countCache(); }
 
   // ---------- 表情・口パク（みる＝スタジオのアバターへ画面側から送る） ----------
-  const EXPR = [['opening', 'smile'], ['selfintro', 'smile'], ['rules', 'smile'], ['intro_3rd', 'smile'], ['intro_2nd', 'smug'], ['intro_1st', 'shy'], ['spin_start', 'sparkle'], ['hype', 'sparkle'], ['filler', 'smile'], ['decel', 'surprise'], ['reveal', 'surprise'], ['card_', 'sparkle'], ['win_', 'sparkle'], ['next', 'smile'], ['redraw', 'sad'], ['mishear', 'sad'], ['closing', 'smile'], ['__test', 'smile']];
+  const EXPR = [['opening', 'smile'], ['self1', 'smile'], ['self2', 'sparkle'], ['rules', 'smile'], ['intro_3rd', 'smile'], ['intro_2nd', 'smug'], ['intro_1st', 'shy'], ['spin_start', 'sparkle'], ['hype', 'sparkle'], ['filler', 'smile'], ['decel', 'surprise'], ['reveal', 'surprise'], ['card_', 'sparkle'], ['win_', 'sparkle'], ['next', 'smile'], ['redraw', 'sad'], ['mishear', 'sad'], ['closing', 'smile'], ['__test', 'smile']];
   const exprFor = id => (EXPR.find(([p]) => id.startsWith(p)) || [, 'smile'])[1];
   let actx = null, an = null, anBuf = null;
   const attachAnalyser = a => { // 収録音声／Gemini音声の実際の音量で口を動かす
@@ -272,7 +272,7 @@ export function createCore() {
       S.phase = 'COMMITTED'; save();
       await log(first ? 'commit' : 'recommit', first ? { hash: cm.hash } : { oldHash: old && old.hash, newHash: cm.hash, reason: (pl && pl.reason) || '' });
     },
-    open() { S.phase = 'OPENING'; S.startedAt = new Date().toISOString(); save(); log('open', {}); stopSpeech(); sayGroup('opening'); sayGroup('selfintro'); }, // 挨拶 → 自己紹介＋お祝い
+    open() { S.phase = 'OPENING'; S.startedAt = new Date().toISOString(); save(); log('open', {}); stopSpeech(); sayGroup('opening'); sayGroup('self1'); sayGroup('self2'); }, // 挨拶 → 自己紹介(A) → お祝い(B)
     rules() { log('rules', {}); sayGroup('rules', { replace: true }); },
     next() {
       if (S.phase === 'OPENING') { enterIntro(false); return; }
@@ -313,7 +313,7 @@ export function createCore() {
   /** すべての操作の入口。音声でもボタンでも同じここを通る */
   async function dispatch(name, payload = {}, source = 'button', meta = {}) {
     // 補助操作（状態を変えない）
-    if (name === 'selfintro') { sayGroup('selfintro', { replace: true }); log('aux', { name, source }); return { ok: true }; }
+    if (name === 'selfintro') { stopSpeech(); sayGroup('self1'); sayGroup('self2'); log('aux', { name, source }); return { ok: true }; }
     if (name === 'filler') { sayGroup('filler', { replace: false }); log('aux', { name, source }); return { ok: true }; }
     if (name === 'hype') { sayGroup('hype'); log('aux', { name, source }); return { ok: true }; }
     if (name === 'stopSpeech') { stopSpeech(); return { ok: true }; }
