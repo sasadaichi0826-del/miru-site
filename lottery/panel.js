@@ -78,7 +78,7 @@ $('#bRecommit').onclick = () => { const r = prompt('再コミットの理由を�
 $('#bModel').onclick = () => send('modelReload');
 $('#reason').onchange = () => S && render(S);
 $('#bRedraw').onclick = () => { const reason = $('#reason').value; if (reason && confirm(`理由「${R[reason]}」で再抽選します。順序の次のカードに差し替わります。`)) { send('redraw', { reason }); $('#reason').value = ''; } };
-$('#bFiller').onclick = () => send('filler'); $('#bHype').onclick = () => send('hype'); $('#bSelf').onclick = () => send('selfintro'); $('#bStopSp').onclick = () => send('stopSpeech');
+$('#bFiller').onclick = () => send('filler'); $('#bHype').onclick = () => send('hype'); $('#bSelf').onclick = () => send('selfintro'); $('#bClap').onclick = () => send('clap'); $('#bStopSp').onclick = () => send('stopSpeech');
 $('#bMic').onclick = () => send('mic', { on: !(S && S.recog.on) });
 for (const [id, key] of [['#rate', 'rate'], ['#pitch', 'pitch'], ['#vol', 'volume']]) $(id).oninput = () => { $(id + 'V').textContent = (+$(id).value).toFixed(2); send('settings', { [key]: +$(id).value }); };
 $('#bAudit').onclick = () => ch.postMessage({ type: 'getAudit' });
@@ -96,6 +96,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'o' || e.key === 'O') send('open');
   else if (e.key === 'r' || e.key === 'R') send('rules');
   else if (e.key === 'f' || e.key === 'F') send('filler');
+  else if (e.key === 'c' || e.key === 'C') send('clap');
   else if (e.key === 'Escape') send('stopSpeech');
 });
 
