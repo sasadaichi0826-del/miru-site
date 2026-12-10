@@ -57,7 +57,8 @@ export function createCore() {
   const fresh = () => ({ phase: 'SETUP', cur: 0, consumed: 0, history: [], commit: null, secret: null, pending: null, startedAt: null, recommits: [], verified: null, seq: 0 });
   let S = Object.assign(fresh(), store.get('state', {}));
   let restored = false;
-  const settings = Object.assign({ rate: 1.05, pitch: 1.3, volume: 1.0, tts: 'browser', avatar: 'miru', gModel: 'gemini-3.8-flash-lite-tts', gVoice: 'Kore', gStyle: '明るくかわいい声で、友達に話しかけるように', miruScale: 1, miruX: 0, miruY: 0 }, store.get('settings', {}));
+  const settings = Object.assign({ rate: 1.05, pitch: 1.3, volume: 1.0, tts: 'browser', avatar: 'miru', gModel: 'gemini-3.8-flash-lite-tts', gVoice: 'voice_tw8nzk6afkkb', gStyle: '明るくかわいい声で、友達に話しかけるように', miruScale: 1, miruX: 0, miruY: 0 }, store.get('settings', {}));
+  if (!String(settings.gVoice).startsWith('voice_')) settings.gVoice = 'voice_tw8nzk6afkkb'; // 既定の声（Leda/Kore等）は使わない。みる専用ボイスに固定
   let gKey = store.get('geminiKey', '') || '';                 // APIキーはこのPCのlocalStorage（lottery.geminiKey）にだけ置く。ログ・状態通知には含めない
 
   const rt = { expr: 'smile', subtitle: '', speaking: null, notice: null, recog: { on: false, supported: false, status: '', last: null }, recordings: { have: 0, total: ALL_IDS.length, ready: false }, gem: { status: gKey ? '準備OK' : 'キー未設定', cached: 0, prefetch: null }, audioUnlocked: false, model: null, screenSeen: true };
@@ -131,9 +132,19 @@ export function createCore() {
       if (!gKey) throw new Error('APIキー未設定');
       const ac = new AbortController(), tm = setTimeout(() => ac.abort(), timeoutMs);
       try {
-        const body = { contents: [{ parts: [{ text: settings.gStyle ? `${settings.gStyle}：${text}` : text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: settings.gVoice } } } } };
-        const r = await fetch(GURL(settings.gModel), { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gKey }, body: JSON.stringify(body), signal: ac.signal });
-        if (!r.ok) throw new Error('Gemini ' + r.status + (r.status === 400 || r.status === 403 ? '（キーまたはモデル名を確認）' : r.status === 429 ? '（回数制限）' : ''));
+        // スタジオの読み上げテストと同じ呼び出し方：専用ボイスは voiceConfig.voice、スタイルは speechMetadata。モデルは失敗時に切替
+        const vc = String(settings.gVoice).startsWith('voice_') ? { voice: settings.gVoice } : { prebuiltVoiceConfig: { voiceName: settings.gVoice } };
+        const call = (m, withStyle) => fetch(GURL(m), { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gKey }, signal: ac.signal, body: JSON.stringify({ contents: [{ role: 'user', parts: [withStyle && settings.gStyle ? { text, speechMetadata: { style: settings.gStyle } } : { text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: vc } } }) });
+        const order = settings.gModel === 'gemini-3.8-flash-tts' ? ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'] : ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
+        let r = null, lastErr = '';
+        for (const m of order) {
+          r = await call(m, true);
+          if (!r.ok && r.status === 400) { const t = await r.clone().json().catch(() => ({})); if (/speechMetadata|Unknown name/i.test(String(t.error?.message || ''))) r = await call(m, false); }
+          if (r.ok) break;
+          lastErr = 'Gemini ' + r.status + (r.status === 400 || r.status === 403 || r.status === 401 ? '（キーまたはモデル名を確認）' : r.status === 429 ? '（回数制限）' : '');
+          if (r.status === 401 || r.status === 403) break;
+        }
+        if (!r || !r.ok) throw new Error(lastErr || 'Gemini エラー');
         const j = await r.json(), part = j.candidates?.[0]?.content?.parts?.find(x => x.inlineData)?.inlineData;
         if (!part) throw new Error('音声が返りませんでした');
         const bin = Uint8Array.from(atob(part.data), ch => ch.charCodeAt(0));
@@ -338,7 +349,7 @@ export function createCore() {
     if (name === 'gemPrefetch') { prefetchAll(); return { ok: true }; }
     if (name === 'gemPrefetchStop') { if (rt.gem.prefetch) rt.gem.prefetch.running = false; return { ok: true }; }
     if (name === 'ttsTest') { LINES.__test = String(payload.text || 'こんにちは、星麦みるです。声のテストだよ。'); stopSpeech(); sayIds(['__test']); return { ok: true }; }
-    if (name === 'settings') { Object.assign(settings, payload); store.set('settings', settings); if ('gModel' in payload || 'gVoice' in payload || 'gStyle' in payload) countCache(); if ('avatar' in payload) { rt.model = null; loadModel(); } notify(); return { ok: true }; }
+    if (name === 'settings') { if ('gVoice' in payload && !String(payload.gVoice).startsWith('voice_')) { setNotice('既定の声は選べません（みる専用ボイスのみ）', 'warn'); delete payload.gVoice; } Object.assign(settings, payload); store.set('settings', settings); if ('gModel' in payload || 'gVoice' in payload || 'gStyle' in payload) countCache(); if ('avatar' in payload) { rt.model = null; loadModel(); } notify(); return { ok: true }; }
     if (name === 'modelReload') { emit('modelReload', {}); log('aux', { name, source }); rt.model = null; loadModel(); return { ok: true }; }
     if (name === 'reset') return doReset(source, payload.purge);
     if (name === 'purgeArchive') { purgeArchive(); notify(); return { ok: true }; }

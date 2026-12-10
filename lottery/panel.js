@@ -102,8 +102,8 @@ addEventListener('keydown', e => {
 addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
 
 // ---- 声（Gemini）・みるサイズ ----
-const VOICES = ['Kore', 'Leda', 'Aoede', 'Zephyr', 'Puck', 'Autonoe', 'Callirrhoe', 'Achernar', 'Laomedeia', 'Sulafat'];
-$('#gVoice').innerHTML = VOICES.map(v => `<option>${v}</option>`).join('');
+// みる専用ボイスのみ選択可。既定のボイス（Leda など）は選べない（グレー表示）
+$('#gVoice').innerHTML = '<option value="voice_tw8nzk6afkkb">星麦みる専用ボイス</option>' + ['Leda', 'Aoede', 'Zephyr', 'Autonoe', 'Callirrhoe', 'Kore'].map(v => `<option disabled>${v}（既定ボイス・選択不可）</option>`).join('');
 document.querySelectorAll('[name=eng]').forEach(r => r.onchange = () => send('settings', { tts: r.value }));
 $('#gSave').onclick = () => { send('gemKey', { key: $('#gKey').value }); $('#gKey').value = ''; };
 $('#gImport').onclick = () => send('gemKeyFromStudio');
