@@ -35,9 +35,9 @@ const miniCard = id => { const c = cardInfo(id); const s = document.createElemen
 // ---- ルーレット（演出。停止位置は必ず「次に消費されるカード」に合わせる） ----
 const card = $('#card'), nameEl = $('#cardName');
 const ids = allCardIds();
-let raf = 0, lastShown = null;
+let raf = 0, spinTimer = 0, lastShown = null;
 const randomCardId = () => { let x; do { x = ids[randomBelow(ids.length)]; } while (x === lastShown); return lastShown = x; };
-function stopAnim() { cancelAnimationFrame(raf); raf = 0; }
+function stopAnim() { cancelAnimationFrame(raf); raf = 0; clearTimeout(spinTimer); spinTimer = 0; }
 function startSpin() {
   stopAnim(); nameEl.classList.remove('on'); card.classList.add('spin');
   let t0 = 0;
@@ -45,17 +45,16 @@ function startSpin() {
   raf = requestAnimationFrame(loop);
 }
 function startDecel(target, ms) {
+  // 減速して「ゆっくりめくり続ける」。読み上げが終わって結果が確定するまで止まらない（確定は reveal イベントで showResult が呼ばれたとき）
   stopAnim(); card.classList.add('spin');
-  const N = 18, w = Array.from({ length: N }, (_, k) => Math.pow(1 + k * 0.35, 1.6)), sum = w.reduce((a, b) => a + b, 0);
-  const times = []; let acc = 0; for (const x of w) { acc += x / sum * ms; times.push(acc); } // だんだん間隔が開く
-  const seq = Array.from({ length: N }, (_, k) => (k === N - 1 ? target : randomCardId()));
-  const t0 = performance.now(); let k = 0;
-  const loop = t => {
-    const e = t - t0;
-    while (k < N && e >= times[k] - 1) { lastShown = seq[k]; paintCard(card, seq[k]); card.classList.add('spin'); k++; }
-    if (k < N) raf = requestAnimationFrame(loop); else { card.classList.remove('spin'); }
+  let k = 0;
+  const step = () => {
+    paintCard(card, randomCardId()); card.classList.add('spin');
+    const wait = Math.min(520, 60 * Math.pow(1.22, k++)); // だんだん遅く、最後は約0.5秒ごと
+    if (k > 6) card.classList.remove('spin');
+    spinTimer = setTimeout(step, wait);
   };
-  paintCard(card, seq[0]); card.classList.add('spin'); raf = requestAnimationFrame(loop);
+  step();
 }
 function showResult(id) {
   stopAnim(); paintCard(card, id); void card.offsetWidth; card.classList.add('win');
@@ -158,7 +157,24 @@ core.onEvent((name, data) => {
   else if (name === 'reset') { stopAnim(); paintCard(card, null); nameEl.classList.remove('on'); }
   else if (name === 'modelReload') { const f = $('#miruFrame'); f.src = f.src; }
 });
+// ---- 吹き出しマーク：抽選中は「？」、当選は「！」 ----
+const markEl = $('#mark'); let markKind = '';
+function setMark(k) { if (k === markKind) return; markKind = k; markEl.className = k ? 'on ' + k : ''; markEl.textContent = k === 'q' ? '？' : k === 'e' ? '！' : ''; }
+// ---- みるの表情・口パク（スタジオのアバターへ直接送る） ----
+let lastExpr = '';
+function driveAvatar() {
+  const s = core.snapshot();
+  setMark(['SPINNING', 'DECELERATING'].includes(s.phase) ? 'q' : s.phase === 'REVEALED' ? 'e' : '');
+  const w = $('#miruFrame').contentWindow; let av = null;
+  try { av = w && w.__miruAvatar; if (w) w.__miruExt = { on: !!s.speaking, level: s.speaking ? core.mouthLevel() : 0 }; } catch { /* まだ読み込み中 */ }
+  if (av) {
+    const ex = ['SPINNING', 'DECELERATING'].includes(s.phase) && !s.speaking ? 'surprise' : s.phase === 'REVEALED' && !s.speaking ? 'sparkle' : (s.expr || 'smile');
+    if (ex !== lastExpr) { lastExpr = ex; try { av.setEmotion(ex); } catch { /* */ } }
+  }
+  requestAnimationFrame(driveAvatar);
+}
 core.subscribe(render);
 $('#unlock').addEventListener('click', () => core.unlockAudio());
 core.start();
+requestAnimationFrame(driveAvatar);
 window.lottery = core; // デバッグ用

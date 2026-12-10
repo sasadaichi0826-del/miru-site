@@ -59,7 +59,7 @@ export function createCore() {
   const settings = Object.assign({ rate: 1.05, pitch: 1.3, volume: 1.0, tts: 'browser', gModel: 'gemini-3.8-flash-lite-tts', gVoice: 'Kore', gStyle: '明るくかわいい声で、友達に話しかけるように', miruScale: 1, miruX: 0, miruY: 0 }, store.get('settings', {}));
   let gKey = store.get('geminiKey', '') || '';                 // APIキーはこのPCのlocalStorage（lottery.geminiKey）にだけ置く。ログ・状態通知には含めない
 
-  const rt = { subtitle: '', speaking: null, notice: null, recog: { on: false, supported: false, status: '', last: null }, recordings: { have: 0, total: ALL_IDS.length, ready: false }, gem: { status: gKey ? '準備OK' : 'キー未設定', cached: 0, prefetch: null }, audioUnlocked: false, model: null, screenSeen: true };
+  const rt = { expr: 'smile', subtitle: '', speaking: null, notice: null, recog: { on: false, supported: false, status: '', last: null }, recordings: { have: 0, total: ALL_IDS.length, ready: false }, gem: { status: gKey ? '準備OK' : 'キー未設定', cached: 0, prefetch: null }, audioUnlocked: false, model: null, screenSeen: true };
   const have = new Set(); // 収録音声（lines/<ID>.mp3）がある場面ID
   let lastLine = {};      // グループごとの直前の台詞（連続同一を避ける）
 
@@ -72,7 +72,7 @@ export function createCore() {
     remaining: ['3rd', '2nd', '1st'].map(t => ({ tier: t, label: { '3rd': '3等', '2nd': '2等', '1st': '1等' }[t], left: DRAWS.filter(d => d.tier === t).length - S.history.filter(h => h.status === 'won' && h.tier === t).length })),
     reveal: S.phase === 'VERIFIED' ? { salt: S.secret.salt, order: S.secret.order, verified: S.verified } : null,
     subtitle: rt.subtitle, speaking: !!rt.speaking, notice: rt.notice, recog: rt.recog, recordings: rt.recordings,
-    audioUnlocked: rt.audioUnlocked, model: rt.model, settings, auditCount: audit.entries.length, restored, ttsVoice: ttsVoiceName(), hasKey: !!gKey, gem: rt.gem,
+    audioUnlocked: rt.audioUnlocked, model: rt.model, settings, auditCount: audit.entries.length, restored, ttsVoice: ttsVoiceName(), expr: rt.expr, hasKey: !!gKey, gem: rt.gem,
     micTip: '※ 音声コマンドは話者認証をしません。新郎以外の声でも、キーワードが合えば発火します。'
   });
   const notify = () => { const s = snapshot(); listeners.forEach(f => f(s)); ch && ch.postMessage({ type: 'state', s }); };
@@ -109,7 +109,7 @@ export function createCore() {
   }
   function playFile(id, myGen) {
     return new Promise(res => {
-      const a = new Audio(`lines/${id}.mp3`); a.volume = Math.min(1, settings.volume); curAudio = a;
+      const a = new Audio(`lines/${id}.mp3`); a.volume = Math.min(1, settings.volume); curAudio = a; attachAnalyser(a);
       let done = false; const fin = () => { if (!done) { done = true; res(); } };
       a.onended = fin; a.onerror = () => { have.delete(id); updRec(); speakText(LINES[id], myGen).then(fin); };
       a.play().catch(() => speakText(LINES[id], myGen).then(fin)); // 再生できなければ代用TTSへ
@@ -147,7 +147,7 @@ export function createCore() {
     return new Promise(async res => {
       try {
         const blob = await gemBlob(text); if (gen !== myGen) return res();
-        const a = new Audio(URL.createObjectURL(blob)); a.volume = Math.min(1, settings.volume); curAudio = a;
+        const a = new Audio(URL.createObjectURL(blob)); a.volume = Math.min(1, settings.volume); curAudio = a; attachAnalyser(a);
         const fin = () => { URL.revokeObjectURL(a.src); res(); };
         a.onended = fin; a.onerror = () => speakText(text, myGen).then(res);
         a.play().catch(() => speakText(text, myGen).then(res));
@@ -165,11 +165,28 @@ export function createCore() {
   }
   async function setGemKey(k) { gKey = (k || '').trim(); store.set('geminiKey', gKey); rt.gem.status = gKey ? '準備OK（キー保存済み）' : 'キー未設定'; await countCache(); }
 
+  // ---------- 表情・口パク（みる＝スタジオのアバターへ画面側から送る） ----------
+  const EXPR = [['opening', 'smile'], ['rules', 'smile'], ['intro_3rd', 'smile'], ['intro_2nd', 'smug'], ['intro_1st', 'shy'], ['spin_start', 'sparkle'], ['hype', 'sparkle'], ['filler', 'smile'], ['decel', 'surprise'], ['reveal', 'surprise'], ['card_', 'sparkle'], ['win_', 'sparkle'], ['next', 'smile'], ['redraw', 'sad'], ['mishear', 'sad'], ['closing', 'smile'], ['__test', 'smile']];
+  const exprFor = id => (EXPR.find(([p]) => id.startsWith(p)) || [, 'smile'])[1];
+  let actx = null, an = null, anBuf = null;
+  const attachAnalyser = a => { // 収録音声／Gemini音声の実際の音量で口を動かす
+    try {
+      actx ||= new (globalThis.AudioContext || globalThis.webkitAudioContext)(); if (actx.state !== 'running') { actx.resume(); return; }
+      if (!an) { an = actx.createAnalyser(); an.fftSize = 1024; anBuf = new Float32Array(an.fftSize); an.connect(actx.destination); }
+      actx.createMediaElementSource(a).connect(an); a._lip = true;
+    } catch { /* 取り付け失敗時は疑似口パク */ }
+  };
+  function mouthLevel() {
+    if (!rt.speaking) return 0;
+    if (curAudio && curAudio._lip && an) { an.getFloatTimeDomainData(anBuf); let e = 0; for (let i = 0; i < anBuf.length; i++) e += anBuf[i] * anBuf[i]; return Math.max(0, Math.min(1, (Math.sqrt(e / anBuf.length) - 0.008) * 7)); }
+    const t = performance.now() / 1000; return Math.max(0.08, 0.35 + 0.28 * Math.sin(t * 14.5) + 0.14 * Math.cos(t * 23)); // ブラウザ読み上げは音を取り出せないので疑似
+  }
+
   async function pump() {
     if (playing) return; playing = true; const myGen = gen;
     while (queue.length && gen === myGen) {
       const id = queue.shift(), text = LINES[id]; if (!text) continue;
-      clearTimeout(clearSub); rt.subtitle = text; rt.speaking = { id, text, source: have.has(id) ? 'file' : 'tts' }; notify();
+      clearTimeout(clearSub); rt.subtitle = text; rt.expr = exprFor(id); rt.speaking = { id, text, source: have.has(id) ? 'file' : 'tts' }; notify();
       await (have.has(id) ? playFile(id, myGen) : useGem() ? playGem(text, myGen) : speakText(text, myGen));
     }
     if (gen !== myGen) return; // stopSpeech 済み
@@ -219,6 +236,17 @@ export function createCore() {
     emit('reveal', { card: p.card, tier: d.tier }); revealSequence(p.card, !!p.redrawOf); notify();
   }
 
+  /** 最短 minMs 待ち、かつ台詞の読み上げが終わってから確定（上限20秒） */
+  function finalizeAfterSpeech(minMs) {
+    const t0 = Date.now();
+    const poll = () => {
+      if (S.phase !== 'DECELERATING') return;
+      const dt = Date.now() - t0;
+      if ((dt >= minMs && !busy()) || dt > 20000) finalizeDraw(); else setTimeout(poll, 120);
+    };
+    setTimeout(poll, 120);
+  }
+
   const valid = {
     commit: () => S.phase === 'SETUP' || S.phase === 'COMMITTED',
     open: () => S.phase === 'COMMITTED',
@@ -263,7 +291,7 @@ export function createCore() {
       S.phase = 'DECELERATING'; save();
       log('draw_stop', { cur: S.cur, card: c.id, consumeIndex: c.idx });
       emit('decel', { card: c.id, ms: DECEL_MS }); stopSpeech(); sayGroup('decel');
-      setTimeout(finalizeDraw, DECEL_MS);
+      finalizeAfterSpeech(DECEL_MS); // 「ストップ、聞こえた！…」を読み終わってから、カードを表示する
     },
     redraw(pl) {
       const last = [...S.history].reverse().find(h => h.status === 'won' && h.cur === S.cur);
@@ -272,7 +300,7 @@ export function createCore() {
       S.pending = { cur: S.cur, card: c.id, consumeIndex: c.idx, startedAt: new Date().toISOString(), redrawOf: last ? last.no : null };
       S.phase = 'DECELERATING'; save();
       log('redraw', { cur: S.cur, reason: pl.reason, reasonLabel: REDRAW_REASONS[pl.reason], before: last && last.card, after: c.id, consumeIndex: c.idx });
-      emit('decel', { card: c.id, ms: 1400 }); setTimeout(finalizeDraw, 1400);
+      emit('decel', { card: c.id, ms: 1400 }); finalizeAfterSpeech(1400);
     },
     close() { log('close', {}); stopSpeech(); sayGroup('closing'); },
     async reveal() {
@@ -381,7 +409,7 @@ export function createCore() {
   }
 
   return {
-    start, dispatch, unlockAudio, snapshot, stopSpeech,
+    start, dispatch, unlockAudio, snapshot, stopSpeech, mouthLevel,
     subscribe: f => { listeners.add(f); return () => listeners.delete(f); },
     onEvent: f => { eventListeners.add(f); return () => eventListeners.delete(f); },
     getAudit: () => audit.entries.slice(), verifyAudit: () => verifyChain(audit.entries),
