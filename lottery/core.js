@@ -1,0 +1,333 @@
+// 進行コントローラ（状態機械）・抽選の消費・台詞再生・音声コマンド・保存と復帰。
+// 画面（index.html）の中で動き、操作パネル（panel.html）は BroadcastChannel で命令を送り、状態を受け取る。
+// 音声コマンドもボタンも、同じ dispatch(name, payload, source) を通る（挙動・ログが完全に同一）。
+import { makeCommitment, verifyCommitment, AuditLog, cardInfo, verifyChain } from './engine.js';
+import { LINES, GROUPS, ALL_IDS } from './lines.js';
+
+const NS = 'lottery.';                     // スタジオ側と混ざらないよう、保存キーはすべてこの接頭辞
+export const MIRU_MODEL_BASE = '../studio/'; // みるのモデルの共通参照先（1か所で定数化。置き場所を変えるときはここだけ）
+export const MIRU_MODEL_FILE = 'miru-v105-pro.mavatar';
+
+export const PHASES = ['SETUP', 'COMMITTED', 'OPENING', 'INTRO', 'SPINNING', 'DECELERATING', 'REVEALED', 'FINISHED', 'VERIFIED'];
+// 6回の抽選：3等×3 → 2等×2 → 1等×1（3等の景品の割り当て順は仮。変えるなら item を並べ替える）
+export const DRAWS = [
+  { tier: '3rd', label: '3等', nth: 1, of: 3, item: 'スタバカード 3,000円分' },
+  { tier: '3rd', label: '3等', nth: 2, of: 3, item: 'ハーゲンダッツギフト券セット' },
+  { tier: '3rd', label: '3等', nth: 3, of: 3, item: '星麦みるグッズセット' },
+  { tier: '2nd', label: '2等', nth: 1, of: 2, item: 'カタログギフト 5,000円コース' },
+  { tier: '2nd', label: '2等', nth: 2, of: 2, item: 'カタログギフト 5,000円コース' },
+  { tier: '1st', label: '1等', nth: 1, of: 1, item: 'JTBトラベルギフト 10,000円分' }
+];
+export const REDRAW_REASONS = { absent: '不在', decline: '辞退', won: '当選済み' };
+const SEQUENTIAL = ['rules', 'closing'];           // a→b(→c) と流れる場面は順番に全部しゃべる。ほかは「_a/_b/_c＝バリエーション」として毎回ランダムに1本
+const DECEL_MS = 2600;                               // 減速して止まるまで（2〜3秒）
+
+// 音声コマンドのキーワード（仕様 5.2）
+const KEYWORDS = {
+  open: ['はじめて', 'スタート', '開始'],
+  rules: ['ルール', '説明'],
+  spin: ['回して', 'まわして', 'ルーレット'],
+  stop: ['ストップ', '止めて', 'とめて'],
+  next: ['次', 'つぎ', '進んで'],
+  redraw: ['もう一回', '引き直し'],
+  close: ['締めて', 'おわり', '終わり', 'ありがとう']
+};
+const PRIORITY = ['stop', 'redraw', 'spin', 'rules', 'open', 'close', 'next'];
+export const CMD_LABEL = { commit: 'コミット', open: '開会', rules: 'ルール説明', spin: '回す', stop: 'ストップ', next: '次へ', redraw: '再抽選', close: '締め', reveal: '開示' };
+
+const store = {
+  get(k, d = null) { try { const v = localStorage.getItem(NS + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch { /* 容量オーバー等は無視 */ } },
+  del(k) { try { localStorage.removeItem(NS + k); } catch { /* */ } }
+};
+
+const pick = (arr, avoid) => {
+  // 抽選とは無関係な「台詞の選択」。直前と同じものは避ける（暗号乱数を使い、Math.random は使わない）
+  const pool = arr.length > 1 ? arr.filter(x => x !== avoid) : arr;
+  const b = new Uint32Array(1); crypto.getRandomValues(b);
+  return pool[b[0] % pool.length];
+};
+
+export function createCore() {
+  const listeners = new Set(), eventListeners = new Set();
+  const ch = 'BroadcastChannel' in globalThis ? new BroadcastChannel('lottery') : null;
+  const audit = new AuditLog(store.get('audit', []));
+
+  const fresh = () => ({ phase: 'SETUP', cur: 0, consumed: 0, history: [], commit: null, secret: null, pending: null, startedAt: null, recommits: [], verified: null, seq: 0 });
+  let S = Object.assign(fresh(), store.get('state', {}));
+  let restored = false;
+  const settings = Object.assign({ rate: 1.05, pitch: 1.3, volume: 1.0 }, store.get('settings', {}));
+  const rt = { subtitle: '', speaking: null, notice: null, recog: { on: false, supported: false, status: '', last: null }, recordings: { have: 0, total: ALL_IDS.length, ready: false }, audioUnlocked: false, model: null, screenSeen: true };
+  const have = new Set(); // 収録音声（lines/<ID>.mp3）がある場面ID
+  let lastLine = {};      // グループごとの直前の台詞（連続同一を避ける）
+
+  // ---------- 保存・通知 ----------
+  const save = () => store.set('state', S);
+  const snapshot = () => ({
+    phase: S.phase, cur: S.cur, draw: DRAWS[Math.min(S.cur, DRAWS.length - 1)], draws: DRAWS,
+    consumed: S.consumed, history: S.history, pending: S.pending && { cur: S.pending.cur, card: S.pending.card },
+    commit: S.commit && { hash: S.commit.hash, at: S.commit.at }, recommits: S.recommits,
+    remaining: ['3rd', '2nd', '1st'].map(t => ({ tier: t, label: { '3rd': '3等', '2nd': '2等', '1st': '1等' }[t], left: DRAWS.filter(d => d.tier === t).length - S.history.filter(h => h.status === 'won' && h.tier === t).length })),
+    reveal: S.phase === 'VERIFIED' ? { salt: S.secret.salt, order: S.secret.order, verified: S.verified } : null,
+    subtitle: rt.subtitle, speaking: !!rt.speaking, notice: rt.notice, recog: rt.recog, recordings: rt.recordings,
+    audioUnlocked: rt.audioUnlocked, model: rt.model, settings, auditCount: audit.entries.length, restored, ttsVoice: ttsVoiceName(),
+    micTip: '※ 音声コマンドは話者認証をしません。新郎以外の声でも、キーワードが合えば発火します。'
+  });
+  const notify = () => { const s = snapshot(); listeners.forEach(f => f(s)); ch && ch.postMessage({ type: 'state', s }); };
+  const emit = (name, data) => eventListeners.forEach(f => f(name, data));
+  const setNotice = (text, kind = 'info') => { rt.notice = { text, kind, at: Date.now() }; notify(); };
+  const log = (type, data) => audit.append(type, data).then(() => store.set('audit', audit.entries));
+
+  // ---------- 台詞の再生（収録音声があればそれ、なければ speechSynthesis） ----------
+  const synth = globalThis.speechSynthesis;
+  let jaVoice = null;
+  const pickVoice = () => { if (!synth) return; const v = synth.getVoices(); jaVoice = v.find(x => /^ja/i.test(x.lang) && /(kyoko|o-ren|female|google|nanami)/i.test(x.name)) || v.find(x => /^ja/i.test(x.lang)) || null; };
+  if (synth) { pickVoice(); synth.addEventListener?.('voiceschanged', pickVoice); }
+  const ttsVoiceName = () => (jaVoice ? jaVoice.name : synth ? '（日本語の声が見つかりません）' : '（非対応）');
+
+  let queue = [], playing = false, gen = 0, curAudio = null, clearSub = 0;
+  const busy = () => playing || queue.length > 0;
+  function stopSpeech() {
+    gen++; queue = [];
+    try { synth && synth.cancel(); } catch { /* */ }
+    if (curAudio) { try { curAudio.pause(); } catch { /* */ } curAudio = null; }
+    playing = false; rt.speaking = null; rt.subtitle = ''; notify();
+  }
+  function speakText(text, myGen) {
+    return new Promise(res => {
+      if (!synth) return setTimeout(res, 800 + text.length * 120);
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ja-JP'; if (jaVoice) u.voice = jaVoice;
+      u.rate = settings.rate; u.pitch = settings.pitch; u.volume = settings.volume;
+      let done = false; const fin = () => { if (!done) { done = true; clearTimeout(tm); res(); } };
+      const tm = setTimeout(fin, 3000 + text.length * 380); // onend が来ない環境の保険
+      u.onend = fin; u.onerror = fin;
+      if (gen === myGen) synth.speak(u); else fin();
+    });
+  }
+  function playFile(id, myGen) {
+    return new Promise(res => {
+      const a = new Audio(`lines/${id}.mp3`); a.volume = Math.min(1, settings.volume); curAudio = a;
+      let done = false; const fin = () => { if (!done) { done = true; res(); } };
+      a.onended = fin; a.onerror = () => { have.delete(id); updRec(); speakText(LINES[id], myGen).then(fin); };
+      a.play().catch(() => speakText(LINES[id], myGen).then(fin)); // 再生できなければ代用TTSへ
+    });
+  }
+  async function pump() {
+    if (playing) return; playing = true; const myGen = gen;
+    while (queue.length && gen === myGen) {
+      const id = queue.shift(), text = LINES[id]; if (!text) continue;
+      clearTimeout(clearSub); rt.subtitle = text; rt.speaking = { id, text, source: have.has(id) ? 'file' : 'tts' }; notify();
+      await (have.has(id) ? playFile(id, myGen) : speakText(text, myGen));
+    }
+    if (gen !== myGen) return; // stopSpeech 済み
+    playing = false; rt.speaking = null; notify();
+    clearSub = setTimeout(() => { if (!busy()) { rt.subtitle = ''; notify(); } }, 1600);
+  }
+  /** 台詞IDの配列をそのまま順番に再生 */
+  const sayIds = ids => { queue.push(...ids); pump(); };
+  /** 場面グループから台詞を選んで再生。SEQUENTIAL は a→b→c を全部、それ以外はランダムに1本 */
+  function sayGroup(group, opts = {}) {
+    const ids = GROUPS[group]; if (!ids) return [];
+    const out = SEQUENTIAL.includes(group) ? ids.slice() : [lastLine[group] = pick(ids, lastLine[group])];
+    if (opts.replace) stopSpeech();
+    sayIds(out); return out;
+  }
+  const updRec = () => { rt.recordings = { have: have.size, total: ALL_IDS.length, ready: true }; notify(); };
+  async function scanRecordings() { // 起動時に収録音声の有無を確認（無いIDは代用TTS）
+    const ids = ALL_IDS.slice(); let i = 0;
+    await Promise.all(Array.from({ length: 8 }, async () => { while (i < ids.length) { const id = ids[i++]; try { const r = await fetch(`lines/${id}.mp3`, { method: 'HEAD', cache: 'no-store' }); if (r.ok && /audio|octet/i.test(r.headers.get('content-type') || 'audio')) have.add(id); } catch { /* */ } } }));
+    updRec();
+  }
+
+  // 回転中の実況（4〜6秒間隔。重ね再生しない）
+  let hypeTimer = 0;
+  const hypeDelay = () => { const b = new Uint32Array(1); crypto.getRandomValues(b); return 4000 + (b[0] % 2001); };
+  function startHype() { stopHype(); const tick = () => { hypeTimer = setTimeout(() => { if (S.phase !== 'SPINNING') return; if (!busy()) sayGroup('hype'); tick(); }, hypeDelay()); }; tick(); }
+  function stopHype() { clearTimeout(hypeTimer); hypeTimer = 0; }
+
+  // ---------- 状態機械 ----------
+  const curDraw = () => DRAWS[Math.min(S.cur, DRAWS.length - 1)];
+  const lastDrawIdx = DRAWS.length - 1;
+  const nextCardFromOrder = () => { const id = S.secret.order[S.consumed]; if (!id) throw new Error('抽選順序を使い切りました'); return { id, idx: S.consumed++ }; };
+
+  function revealSequence(card, isRedraw) {
+    const tier = DRAWS[S.pending ? S.pending.cur : S.cur].tier;
+    const a = lastLine.reveal = pick(GROUPS.reveal, lastLine.reveal);
+    const w = lastLine['win_' + tier] = pick(GROUPS['win_' + tier], lastLine['win_' + tier]);
+    stopSpeech(); sayIds(isRedraw ? [pickRedraw(), 'card_' + card, w] : [a, 'card_' + card, w]); // reveal → card → win を間を空けず連結
+  }
+  const pickRedraw = () => (lastLine.redraw = pick(GROUPS.redraw, lastLine.redraw));
+
+  function finalizeDraw() { // 減速が終わり、当選カードが確定
+    if (S.phase !== 'DECELERATING' || !S.pending) return;
+    const p = S.pending, d = DRAWS[p.cur];
+    S.history.push({ no: ++S.seq, cur: p.cur, tier: d.tier, label: d.label, nth: d.nth, item: d.item, card: p.card, consumeIndex: p.consumeIndex, status: 'won', redrawOf: p.redrawOf || null, at: new Date().toISOString() });
+    S.phase = 'REVEALED'; save(); log('draw_confirmed', { cur: p.cur, tier: d.tier, nth: d.nth, card: p.card, consumeIndex: p.consumeIndex, startedAt: p.startedAt, confirmedAt: new Date().toISOString() });
+    emit('reveal', { card: p.card, tier: d.tier }); revealSequence(p.card, !!p.redrawOf); notify();
+  }
+
+  const valid = {
+    commit: () => S.phase === 'SETUP' || S.phase === 'COMMITTED',
+    open: () => S.phase === 'COMMITTED',
+    rules: () => ['OPENING', 'INTRO'].includes(S.phase),
+    spin: () => S.phase === 'INTRO' || (S.phase === 'REVEALED' && S.cur < lastDrawIdx),
+    stop: () => S.phase === 'SPINNING',
+    next: () => S.phase === 'OPENING' || S.phase === 'REVEALED',
+    redraw: (pl) => S.phase === 'REVEALED' && !!REDRAW_REASONS[pl && pl.reason],
+    close: () => S.phase === 'FINISHED',
+    reveal: () => S.phase === 'FINISHED'
+  };
+
+  const enterIntro = (withNext) => { S.phase = 'INTRO'; save(); stopSpeech(); const ids = []; if (withNext) ids.push(lastLine.next = pick(GROUPS.next, lastLine.next)); ids.push(lastLine['intro_' + curDraw().tier] = pick(GROUPS['intro_' + curDraw().tier], lastLine['intro_' + curDraw().tier])); sayIds(ids); };
+
+  const handlers = {
+    async commit(pl) {
+      const first = S.phase === 'SETUP';
+      const cm = await makeCommitment();
+      const old = S.commit;
+      S.secret = { salt: cm.salt, order: cm.order }; S.consumed = 0; S.commit = { hash: cm.hash, at: new Date().toISOString() };
+      if (!first) S.recommits.push({ oldHash: old && old.hash, newHash: cm.hash, at: S.commit.at, reason: (pl && pl.reason) || '' });
+      S.phase = 'COMMITTED'; save();
+      await log(first ? 'commit' : 'recommit', first ? { hash: cm.hash } : { oldHash: old && old.hash, newHash: cm.hash, reason: (pl && pl.reason) || '' });
+    },
+    open() { S.phase = 'OPENING'; S.startedAt = new Date().toISOString(); save(); log('open', {}); stopSpeech(); sayGroup('opening'); },
+    rules() { log('rules', {}); sayGroup('rules', { replace: true }); },
+    next() {
+      if (S.phase === 'OPENING') { enterIntro(false); return; }
+      if (S.cur >= lastDrawIdx) { S.phase = 'FINISHED'; save(); log('finished', {}); stopSpeech(); notify(); return; } // 全6回終了。締めは「締め」で再生
+      S.cur++; enterIntro(true);
+    },
+    spin() {
+      if (S.phase === 'REVEALED') S.cur++;
+      S.phase = 'SPINNING'; S.pending = null; save();
+      log('draw_start', { cur: S.cur, tier: curDraw().tier, nth: curDraw().nth, startedAt: new Date().toISOString() });
+      emit('spin', {}); stopSpeech(); sayGroup('spin_start'); startHype();
+    },
+    stop() {
+      stopHype();
+      const c = nextCardFromOrder(); // ★ここで初めて、事前に固定された順序の先頭から1枚を消費する。ルーレットはこの結果に合わせて止まる
+      S.pending = { cur: S.cur, card: c.id, consumeIndex: c.idx, startedAt: new Date().toISOString() };
+      S.phase = 'DECELERATING'; save();
+      log('draw_stop', { cur: S.cur, card: c.id, consumeIndex: c.idx });
+      emit('decel', { card: c.id, ms: DECEL_MS }); stopSpeech(); sayGroup('decel');
+      setTimeout(finalizeDraw, DECEL_MS);
+    },
+    redraw(pl) {
+      const last = [...S.history].reverse().find(h => h.status === 'won' && h.cur === S.cur);
+      const c = nextCardFromOrder(); // 引き直しは乱数の再生成ではなく「順序の次のカード」。コミットメント検証は有効なまま
+      if (last) { last.status = 'redrawn'; last.reason = pl.reason; last.replacedBy = c.id; }
+      S.pending = { cur: S.cur, card: c.id, consumeIndex: c.idx, startedAt: new Date().toISOString(), redrawOf: last ? last.no : null };
+      S.phase = 'DECELERATING'; save();
+      log('redraw', { cur: S.cur, reason: pl.reason, reasonLabel: REDRAW_REASONS[pl.reason], before: last && last.card, after: c.id, consumeIndex: c.idx });
+      emit('decel', { card: c.id, ms: 1400 }); setTimeout(finalizeDraw, 1400);
+    },
+    close() { log('close', {}); stopSpeech(); sayGroup('closing'); },
+    async reveal() {
+      S.phase = 'VERIFIED'; S.verified = await verifyCommitment(S.secret.salt, S.secret.order, S.commit.hash); save();
+      await log('reveal', { verified: S.verified, salt: S.secret.salt, order: S.secret.order });
+    }
+  };
+
+  /** すべての操作の入口。音声でもボタンでも同じここを通る */
+  async function dispatch(name, payload = {}, source = 'button', meta = {}) {
+    // 補助操作（状態を変えない）
+    if (name === 'filler') { sayGroup('filler', { replace: false }); log('aux', { name, source }); return { ok: true }; }
+    if (name === 'hype') { sayGroup('hype'); log('aux', { name, source }); return { ok: true }; }
+    if (name === 'stopSpeech') { stopSpeech(); return { ok: true }; }
+    if (name === 'mic') { setMic(!!payload.on); return { ok: true }; }
+    if (name === 'settings') { Object.assign(settings, payload); store.set('settings', settings); notify(); return { ok: true }; }
+    if (name === 'modelReload') { emit('modelReload', {}); log('aux', { name, source }); rt.model = null; loadModel(); return { ok: true }; }
+    if (name === 'reset') return doReset(source);
+    const h = handlers[name];
+    const ok = !!h && valid[name](payload);
+    log('command', { name, source, ok, ...meta, ...(payload && payload.reason ? { reason: payload.reason } : {}) });
+    if (!ok) { setNotice(`無効なコマンド：「${CMD_LABEL[name] || name}」は、いまの状態（${S.phase}）では使えません`, 'warn'); return { ok: false }; }
+    try { await h(payload); } catch (e) { setNotice('エラー：' + (e.message || e), 'error'); return { ok: false }; }
+    notify(); return { ok: true };
+  }
+
+  async function doReset(source) {
+    await log('reset', { source, phase: S.phase });
+    try { store.set('archive.' + new Date().toISOString(), { state: S, audit: audit.entries }); } catch { /* */ }
+    stopSpeech(); stopHype();
+    S = fresh(); audit.entries.length = 0; store.set('audit', []); save(); rt.notice = null;
+    emit('reset', {}); notify(); return { ok: true };
+  }
+
+  // ---------- 音声コマンド認識（Web Speech API） ----------
+  const SR = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
+  rt.recog.supported = !!SR;
+  let rec = null, wantMic = false, lastMishear = 0;
+  const norm = t => String(t || '').replace(/\s+/g, '').replace(/1回/g, '一回').replace(/一度/g, '一回');
+  const matchCmd = text => { const t = norm(text); return PRIORITY.find(c => KEYWORDS[c].some(k => t.includes(k))) || null; };
+  function onResult(ev) {
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const r = ev.results[i]; if (!r.isFinal) continue;
+      let best = r[0]; for (let k = 1; k < r.length; k++) if (r[k].confidence > best.confidence) best = r[k];
+      handleHeard(best.transcript, best.confidence);
+    }
+  }
+  function handleHeard(text, conf) {
+    const cmd = conf >= 0.5 ? matchCmd(text) : null;
+    const speaking = busy();
+    // 自分の声を拾う事故の防止：台詞再生中は発火しない。ただし「ストップ」だけは回転中のみ有効
+    if (speaking && !(cmd === 'stop' && S.phase === 'SPINNING')) { rt.recog.last = { text, conf, result: '台詞再生中のため無視' }; notify(); return; }
+    if (cmd) { rt.recog.last = { text, conf, result: '発火：' + (CMD_LABEL[cmd] || cmd) }; log('heard', { text, conf, cmd }); dispatch(cmd, {}, 'voice', { text, conf }); return; }
+    rt.recog.last = { text, conf, result: '聞き取り失敗' }; log('heard', { text, conf, cmd: null });
+    setNotice(`聞き取り失敗：「${text}」（信頼度 ${(conf * 100).toFixed(0)}%）`, 'warn');
+    if (!['SETUP', 'COMMITTED', 'VERIFIED'].includes(S.phase) && Date.now() - lastMishear > 4000) { lastMishear = Date.now(); sayGroup('mishear'); } // 状態は変えない
+    notify();
+  }
+  function setMic(on) {
+    wantMic = on; rt.recog.on = on;
+    if (!SR) { rt.recog.status = 'この環境は音声認識に対応していません（ボタンで進行してください）'; notify(); return; }
+    if (on && !rec) {
+      rec = new SR(); rec.lang = 'ja-JP'; rec.continuous = true; rec.interimResults = false; rec.maxAlternatives = 3;
+      rec.onresult = onResult;
+      rec.onstart = () => { rt.recog.status = '待機中'; notify(); };
+      rec.onerror = e => { rt.recog.status = '認識エラー：' + e.error + (e.error === 'network' ? '（ネット接続が必要です。ボタン操作に切替えてください）' : ''); notify(); };
+      rec.onend = () => { if (wantMic) setTimeout(() => { try { rec.start(); } catch { /* 二重開始は無視 */ } }, 400); else { rt.recog.status = 'OFF'; notify(); } };
+    }
+    if (on) { try { rec.start(); } catch { /* */ } } else if (rec) { try { rec.stop(); } catch { /* */ } rt.recog.status = 'OFF'; }
+    notify();
+  }
+
+  // ---------- モデルの共通参照（マニフェスト） ----------
+  async function loadModel() {
+    try {
+      const r = await fetch(MIRU_MODEL_BASE + MIRU_MODEL_FILE, { method: 'HEAD', cache: 'no-store' });
+      rt.model = r.ok ? { file: MIRU_MODEL_FILE, size: +r.headers.get('content-length') || 0, modified: r.headers.get('last-modified') || '', ok: true } : { file: MIRU_MODEL_FILE, ok: false };
+    } catch { rt.model = { file: MIRU_MODEL_FILE, ok: false }; }
+    notify();
+  }
+
+  // ---------- 起動・復帰 ----------
+  function start() {
+    // リロード・再起動からの復帰。回転中だったら、まだ消費していないので「前振り」に戻す
+    const had = S.phase !== 'SETUP';
+    if (S.phase === 'SPINNING') { S.phase = S.cur > 0 ? 'REVEALED' : 'INTRO'; if (S.phase === 'REVEALED') S.cur--; }
+    if (S.phase === 'DECELERATING') finalizeDraw();
+    restored = had; save(); scanRecordings(); loadModel(); notify();
+    if (had) log('restored', { phase: S.phase });
+    ch && (ch.onmessage = e => {
+      const d = e.data || {};
+      if (d.type === 'hello') notify();
+      else if (d.type === 'getAudit') audit.flush().then(async () => ch.postMessage({ type: 'audit', entries: audit.entries.slice(), chain: await verifyChain(audit.entries) }));
+      else if (d.type === 'cmd') dispatch(d.name, d.payload || {}, d.source || 'button');
+    });
+  }
+  function unlockAudio() { // 画面を一度クリックしてもらう（ブラウザの自動再生制限のため）
+    rt.audioUnlocked = true;
+    try { if (synth) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } } catch { /* */ }
+    notify();
+  }
+
+  return {
+    start, dispatch, unlockAudio, snapshot, stopSpeech,
+    subscribe: f => { listeners.add(f); return () => listeners.delete(f); },
+    onEvent: f => { eventListeners.add(f); return () => eventListeners.delete(f); },
+    getAudit: () => audit.entries.slice(), verifyAudit: () => verifyChain(audit.entries),
+    lineText: id => LINES[id]
+  };
+}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>トランプ抽選会（画面）</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage">
+  <div id="dots"></div>
+  <div class="abs logo">((☆ほしむぎ観測局</div>
+  <div class="abs badge"><i></i>抽選会 LIVE</div>
+  <div class="abs" id="prize"><div id="prizeTier"></div><div id="prizeItem"></div></div>
+
+  <aside class="abs panel" id="left">
+    <h2>残り当選枠</h2><div id="remain"></div>
+    <h2>当選履歴</h2><div id="hist"></div>
+  </aside>
+
+  <div class="abs" id="roulette"><div class="card back" id="card"></div><div id="cardName"></div></div>
+
+  <div class="abs" id="miru"><iframe id="miruFrame" title="星麦みる" allow="autoplay"></iframe></div>
+
+  <div class="abs" id="commit"></div>
+  <div class="abs" id="sub"></div>
+  <section class="abs panel" id="verify"></section>
+  <canvas id="fx" width="1920" height="1080"></canvas>
+  <div id="unlock">クリックして、音声を有効にしてください<small>（ブラウザの自動再生の制限のため、最初に1回だけ画面をクリックします）</small></div>
+</div>
+<script type="module" src="screen.js"></script>
+</body>
+</html>

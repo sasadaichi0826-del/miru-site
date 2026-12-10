@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>トランプ抽選会（操作パネル）</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#3a2c55;--plum:#4b2f7a;--lav:#b9a7e6;--line:#e4dbf7;--soft:#efe8ff}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Hiragino Maru Gothic ProN",system-ui,sans-serif;background:#f7f3ff;color:var(--ink);font-size:14px;line-height:1.55}
+header{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:2px solid var(--line)}
+h1{margin:0;font-size:16px;flex:1;min-width:200px}
+.pill{padding:3px 12px;border-radius:99px;font-weight:700;font-size:12px;background:#eee;color:#666}
+.pill.ok{background:#d9f7e4;color:#1d7a43}.pill.ng{background:#ffe3e6;color:#b4233a}.pill.warn{background:#fff1cf;color:#8a5a00}
+main{max-width:1100px;margin:0 auto;padding:12px 16px 60px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+section{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 16px 14px}
+section.wide{grid-column:1/-1}
+h2{margin:4px 0 8px;font-size:14px;color:var(--plum)}
+.big{font-size:20px;font-weight:900}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:800;border:2px solid var(--lav);background:#fff;color:var(--plum);border-radius:12px;padding:10px 16px;cursor:pointer}
+button:hover:not(:disabled){background:var(--soft)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.go{background:var(--plum);color:#fff;border-color:var(--plum)}
+button.go:hover:not(:disabled){background:#3b2362}
+button.danger{border-color:#e9a3ad;color:#b4233a}
+button.tiny{padding:4px 10px;font-size:12px}
+select,input[type=text]{font:inherit;border:2px solid var(--line);border-radius:10px;padding:6px 8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px}.kv dt{color:#8a7ca5;font-weight:700}.kv dd{margin:0;word-break:break-all}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.notice{padding:8px 12px;border-radius:10px;background:#eef;margin-top:8px;font-weight:700}.notice.warn{background:#fff1cf;color:#6e4a00}.notice.error{background:#ffe3e6;color:#9d1c30}
+.hist div{padding:4px 0;border-bottom:1px dashed var(--line)}.hist .re{color:#b4533a;text-decoration:line-through}
+input[type=range]{vertical-align:middle;width:140px}
+.keys{color:#8a7ca5;font-size:12px}
+.banner{grid-column:1/-1;padding:10px 14px;border-radius:12px;background:#e6f4ff;color:#0b4a78;font-weight:700;display:none}
+.banner.on{display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>🃏 トランプ抽選会　操作パネル（ゲスト画面には映りません）</h1>
+  <span class="pill" id="conn">画面と接続確認中…</span>
+  <span class="pill" id="audioP">音声：未確認</span>
+  <a href="index.html" target="lottery-screen" style="font-weight:800;color:#4b2f7a">画面を開く ↗</a>
+</header>
+<main>
+  <div class="banner" id="restored">前回の状態から復帰しました。</div>
+
+  <section>
+    <h2>いまの状態</h2>
+    <div class="big" id="phase">—</div>
+    <dl class="kv" style="margin-top:6px">
+      <dt>現在の賞</dt><dd id="drawNow">—</dd>
+      <dt>残り枠</dt><dd id="remain">—</dd>
+      <dt>監査ログ</dt><dd id="auditN">—</dd>
+      <dt>モデル</dt><dd id="model">—</dd>
+      <dt>収録音声</dt><dd id="recN">—</dd>
+      <dt>代用TTSの声</dt><dd id="voice">—</dd>
+    </dl>
+    <div class="notice" id="notice" style="display:none"></div>
+  </section>
+
+  <section>
+    <h2>コミットメント（SHA-256・全文）</h2>
+    <div class="mono" id="hash" style="word-break:break-all">未コミット</div>
+    <div class="keys" id="recommits"></div>
+    <h2 style="margin-top:12px">準備</h2>
+    <div class="btns">
+      <button id="bCommit" class="go">抽選をコミット</button>
+      <button id="bRecommit" class="danger">再コミット…</button>
+      <button id="bModel">モデル再読み込み</button>
+    </div>
+    <div class="keys" style="margin-top:6px">コミットは開会前に1回。ハッシュは最後まで変わりません。再コミットは理由が必須で、ログに残ります。</div>
+  </section>
+
+  <section class="wide">
+    <h2>進行</h2>
+    <div class="btns">
+      <button data-cmd="open" class="go">開会 <small>[O]</small></button>
+      <button data-cmd="rules">ルール説明 <small>[R]</small></button>
+      <button data-cmd="spin" class="go">回す <small>[Space]</small></button>
+      <button data-cmd="stop" class="go">ストップ <small>[Space]</small></button>
+      <button data-cmd="next">次へ <small>[Enter]</small></button>
+      <button data-cmd="close">締め</button>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <b>再抽選</b>
+      <select id="reason"><option value="">理由を選ぶ…</option><option value="absent">不在</option><option value="decline">辞退</option><option value="won">当選済み</option></select>
+      <button id="bRedraw" class="danger">再抽選</button>
+      <span class="keys">理由なしの再抽選はできません。順序の「次のカード」に差し替わります。</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>台詞</h2>
+    <div class="btns">
+      <button id="bFiller">filler（雑談）ランダム <small>[F]</small></button>
+      <button id="bHype">hype 手動再生</button>
+      <button id="bStopSp">現在の台詞を止める <small>[Esc]</small></button>
+    </div>
+    <div class="keys" style="margin-top:6px">filler は待ち時間に手動で（自動再生しません）。</div>
+    <h2 style="margin-top:12px">代用TTSの調整</h2>
+    <div>速さ <input type="range" id="rate" min="0.7" max="1.5" step="0.05"> <span id="rateV"></span></div>
+    <div>高さ <input type="range" id="pitch" min="0.6" max="2" step="0.05"> <span id="pitchV"></span></div>
+    <div>音量 <input type="range" id="vol" min="0" max="1" step="0.05"> <span id="volV"></span></div>
+  </section>
+
+  <section>
+    <h2>音声コマンド</h2>
+    <div class="btns"><button id="bMic">音声認識 ON</button></div>
+    <dl class="kv" style="margin-top:8px">
+      <dt>状態</dt><dd id="recStatus">OFF</dd>
+      <dt>最終認識</dt><dd id="recText">—</dd>
+      <dt>信頼度</dt><dd id="recConf">—</dd>
+      <dt>結果</dt><dd id="recRes">—</dd>
+    </dl>
+    <div class="keys" id="micTip"></div>
+    <div class="keys">キーワード：開会＝はじめて/スタート/開始、ルール＝ルール/説明、回す＝回して/まわして/ルーレット、停止＝ストップ/止めて/とめて、次へ＝次/つぎ/進んで、再抽選＝もう一回/引き直し、締め＝締めて/おわり/終わり/ありがとう</div>
+  </section>
+
+  <section class="wide">
+    <h2>当選履歴・再抽選履歴</h2>
+    <div class="hist" id="hist">まだありません</div>
+  </section>
+
+  <section class="wide">
+    <h2>終了後</h2>
+    <div class="btns">
+      <button data-cmd="reveal" class="go">開示（ソルト・全順序を表示）</button>
+      <button id="bAudit">監査ログJSONをダウンロード</button>
+      <span style="flex:1"></span>
+      <button id="bReset" class="danger tiny">進行リセット…</button>
+    </div>
+    <div class="keys" id="auditChain" style="margin-top:6px"></div>
+  </section>
+</main>
+<script src="panel.js" type="module"></script>
+</body>
+</html>
