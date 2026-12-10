@@ -46,7 +46,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1b1536;font-family:va
 .th b{font-size:40px;line-height:1}
 .th small{display:block;font-size:22px;font-weight:700;opacity:.85}
 .slot{display:flex;align-items:center;gap:12px;padding:4px 10px;margin-top:5px;border-radius:14px;background:#ffffff77;min-height:56px}
-.slot.empty{background:#ffffff33;border:2px dashed #0003;color:#0006;font-size:26px;font-weight:700}
+.slot.empty{background:#ffffff33;border:2px dashed #0004;color:#0007}
+.slot .mc.ph{background:#ffffff55;color:#0005;box-shadow:none;border:2px dashed #0004}
 .slot .mc{flex:none;min-width:104px;text-align:center;padding:0 10px;border-radius:12px;background:#fff;font-weight:900;font-size:38px;line-height:1.15;box-shadow:0 3px 8px #0003}
 .mc.red{color:#d23a4e}.mc.black{color:#1d1b2b}.mc.joker{color:#7a3fd6}
 .slot .it{font-size:25px;font-weight:900;line-height:1.2}

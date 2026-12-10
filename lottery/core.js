@@ -73,7 +73,7 @@ export function createCore() {
     remaining: ['3rd', '2nd', '1st'].map(t => ({ tier: t, label: { '3rd': '3等', '2nd': '2等', '1st': '1等' }[t], left: DRAWS.filter(d => d.tier === t).length - S.history.filter(h => h.status === 'won' && h.tier === t).length })),
     reveal: S.phase === 'VERIFIED' ? { salt: S.secret.salt, order: S.secret.order, verified: S.verified } : null,
     subtitle: rt.subtitle, speaking: !!rt.speaking, notice: rt.notice, recog: rt.recog, recordings: rt.recordings,
-    audioUnlocked: rt.audioUnlocked, model: rt.model, settings, auditCount: audit.entries.length, restored, ttsVoice: ttsVoiceName(), expr: rt.expr, hasKey: !!gKey, gem: rt.gem,
+    audioUnlocked: rt.audioUnlocked, model: rt.model, settings, auditCount: audit.entries.length, restored, archiveCount: archiveKeys().length, ttsVoice: ttsVoiceName(), expr: rt.expr, hasKey: !!gKey, gem: rt.gem,
     micTip: '※ 音声コマンドは話者認証をしません。新郎以外の声でも、キーワードが合えば発火します。'
   });
   const notify = () => { const s = snapshot(); listeners.forEach(f => f(s)); ch && ch.postMessage({ type: 'state', s }); };
@@ -167,7 +167,7 @@ export function createCore() {
   async function setGemKey(k) { gKey = (k || '').trim(); store.set('geminiKey', gKey); rt.gem.status = gKey ? '準備OK（キー保存済み）' : 'キー未設定'; await countCache(); }
 
   // ---------- 表情・口パク（みる＝スタジオのアバターへ画面側から送る） ----------
-  const EXPR = [['opening', 'smile'], ['rules', 'smile'], ['intro_3rd', 'smile'], ['intro_2nd', 'smug'], ['intro_1st', 'shy'], ['spin_start', 'sparkle'], ['hype', 'sparkle'], ['filler', 'smile'], ['decel', 'surprise'], ['reveal', 'surprise'], ['card_', 'sparkle'], ['win_', 'sparkle'], ['next', 'smile'], ['redraw', 'sad'], ['mishear', 'sad'], ['closing', 'smile'], ['__test', 'smile']];
+  const EXPR = [['opening', 'smile'], ['selfintro', 'smile'], ['rules', 'smile'], ['intro_3rd', 'smile'], ['intro_2nd', 'smug'], ['intro_1st', 'shy'], ['spin_start', 'sparkle'], ['hype', 'sparkle'], ['filler', 'smile'], ['decel', 'surprise'], ['reveal', 'surprise'], ['card_', 'sparkle'], ['win_', 'sparkle'], ['next', 'smile'], ['redraw', 'sad'], ['mishear', 'sad'], ['closing', 'smile'], ['__test', 'smile']];
   const exprFor = id => (EXPR.find(([p]) => id.startsWith(p)) || [, 'smile'])[1];
   let actx = null, an = null, anBuf = null;
   const attachAnalyser = a => { // 収録音声／Gemini音声の実際の音量で口を動かす
@@ -272,7 +272,7 @@ export function createCore() {
       S.phase = 'COMMITTED'; save();
       await log(first ? 'commit' : 'recommit', first ? { hash: cm.hash } : { oldHash: old && old.hash, newHash: cm.hash, reason: (pl && pl.reason) || '' });
     },
-    open() { S.phase = 'OPENING'; S.startedAt = new Date().toISOString(); save(); log('open', {}); stopSpeech(); sayGroup('opening'); },
+    open() { S.phase = 'OPENING'; S.startedAt = new Date().toISOString(); save(); log('open', {}); stopSpeech(); sayGroup('opening'); sayGroup('selfintro'); }, // 挨拶 → 自己紹介＋お祝い
     rules() { log('rules', {}); sayGroup('rules', { replace: true }); },
     next() {
       if (S.phase === 'OPENING') { enterIntro(false); return; }
@@ -313,6 +313,7 @@ export function createCore() {
   /** すべての操作の入口。音声でもボタンでも同じここを通る */
   async function dispatch(name, payload = {}, source = 'button', meta = {}) {
     // 補助操作（状態を変えない）
+    if (name === 'selfintro') { sayGroup('selfintro', { replace: true }); log('aux', { name, source }); return { ok: true }; }
     if (name === 'filler') { sayGroup('filler', { replace: false }); log('aux', { name, source }); return { ok: true }; }
     if (name === 'hype') { sayGroup('hype'); log('aux', { name, source }); return { ok: true }; }
     if (name === 'stopSpeech') { stopSpeech(); return { ok: true }; }
@@ -324,7 +325,8 @@ export function createCore() {
     if (name === 'ttsTest') { LINES.__test = String(payload.text || 'こんにちは、星麦みるです。声のテストだよ。'); stopSpeech(); sayIds(['__test']); return { ok: true }; }
     if (name === 'settings') { Object.assign(settings, payload); store.set('settings', settings); if ('gModel' in payload || 'gVoice' in payload || 'gStyle' in payload) countCache(); if ('avatar' in payload) { rt.model = null; loadModel(); } notify(); return { ok: true }; }
     if (name === 'modelReload') { emit('modelReload', {}); log('aux', { name, source }); rt.model = null; loadModel(); return { ok: true }; }
-    if (name === 'reset') return doReset(source);
+    if (name === 'reset') return doReset(source, payload.purge);
+    if (name === 'purgeArchive') { purgeArchive(); notify(); return { ok: true }; }
     const h = handlers[name];
     const ok = !!h && valid[name](payload);
     log('command', { name, source, ok, ...meta, ...(payload && payload.reason ? { reason: payload.reason } : {}) });
@@ -333,10 +335,13 @@ export function createCore() {
     notify(); return { ok: true };
   }
 
-  async function doReset(source) {
-    await log('reset', { source, phase: S.phase });
-    try { store.set('archive.' + new Date().toISOString(), { state: S, audit: audit.entries }); } catch { /* */ }
+  const archiveKeys = () => { const ks = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(NS + 'archive.')) ks.push(k); } } catch { /* */ } return ks; };
+  const purgeArchive = () => { archiveKeys().forEach(k => { try { localStorage.removeItem(k); } catch { /* */ } }); };
+  async function doReset(source, purge) {
+    await log('reset', { source, phase: S.phase, purge: !!purge });
+    if (!purge) { try { store.set('archive.' + new Date().toISOString(), { state: S, audit: audit.entries }); } catch { /* */ } } // 「完全削除」のときは旧データを保管しない
     stopSpeech(); stopHype();
+    if (purge) purgeArchive();
     S = fresh(); audit.entries.length = 0; store.set('audit', []); save(); rt.notice = null;
     emit('reset', {}); notify(); return { ok: true };
   }

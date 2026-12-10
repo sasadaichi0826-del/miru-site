@@ -40,6 +40,7 @@ function render(s) {
   $('#micTip').textContent = s.micTip;
   // 設定
   for (const [id, key, f] of [['#rate', 'rate', v => v.toFixed(2)], ['#pitch', 'pitch', v => v.toFixed(2)], ['#vol', 'volume', v => v.toFixed(2)]]) { if (document.activeElement !== $(id)) $(id).value = s.settings[key]; $(id + 'V').textContent = f(+$(id).value); }
+  $('#bPurge').textContent = `保管データだけ削除（${s.archiveCount || 0}件）`; $('#bPurge').disabled = !s.archiveCount;
   // 声・みるサイズ
   if (document.activeElement !== $('#avatar')) $('#avatar').value = s.settings.avatar || 'miru';
   document.querySelectorAll('[name=eng]').forEach(r => r.checked = r.value === s.settings.tts);
@@ -74,10 +75,12 @@ $('#bRecommit').onclick = () => { const r = prompt('再コミットの理由を�
 $('#bModel').onclick = () => send('modelReload');
 $('#reason').onchange = () => S && render(S);
 $('#bRedraw').onclick = () => { const reason = $('#reason').value; if (reason && confirm(`理由「${R[reason]}」で再抽選します。順序の次のカードに差し替わります。`)) { send('redraw', { reason }); $('#reason').value = ''; } };
-$('#bFiller').onclick = () => send('filler'); $('#bHype').onclick = () => send('hype'); $('#bStopSp').onclick = () => send('stopSpeech');
+$('#bFiller').onclick = () => send('filler'); $('#bHype').onclick = () => send('hype'); $('#bSelf').onclick = () => send('selfintro'); $('#bStopSp').onclick = () => send('stopSpeech');
 $('#bMic').onclick = () => send('mic', { on: !(S && S.recog.on) });
 for (const [id, key] of [['#rate', 'rate'], ['#pitch', 'pitch'], ['#vol', 'volume']]) $(id).oninput = () => { $(id + 'V').textContent = (+$(id).value).toFixed(2); send('settings', { [key]: +$(id).value }); };
 $('#bAudit').onclick = () => ch.postMessage({ type: 'getAudit' });
+$('#bResetAll').onclick = () => { if (confirm('進行をリセットし、当選者・監査ログ・旧データをこのPCから完全に削除します（元に戻せません）。\n※先に「監査ログJSONをダウンロード」してください。') && confirm('もう一度確認：すべて削除します。実行しますか？')) send('reset', { purge: true }); };
+$('#bPurge').onclick = () => { if (confirm('リセット時に保管された旧データ（過去の当選者を含む）を削除します。進行中の抽選には影響しません。実行しますか？')) send('purgeArchive'); };
 $('#bReset').onclick = () => { if (confirm('進行をリセットします。\n※先に「監査ログJSONをダウンロード」してください。旧状態は保管され、新しいセッションとして始まります。\n本当にリセットしますか？') && confirm('もう一度確認：当選履歴・コミットがすべて初期化されます。実行しますか？')) send('reset'); };
 
 // キーボードショートカット（パネルにフォーカスがあるとき）

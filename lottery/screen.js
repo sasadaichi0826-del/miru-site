@@ -117,7 +117,7 @@ function render(s) {
         row.className = 'slot'; row.append(miniCard(w.card));
         const it = document.createElement('div'); it.className = 'it'; it.textContent = w.item; row.append(it);
         const sk = 'w' + w.no; if (!seenSlots.has(sk)) { seenSlots.add(sk); if (lastRendered) row.classList.add('new'); }
-      } else { row.className = 'slot empty'; row.textContent = `？　${dr.item}`; }
+      } else { row.className = 'slot empty'; const ph = document.createElement('span'); ph.className = 'mc ph'; ph.textContent = '—'; const it = document.createElement('div'); it.className = 'it'; it.innerHTML = '<small></small>'; it.firstChild.textContent = '抽選待ち'; it.prepend(dr.item); row.append(ph, it); }
       wrap.append(row);
     });
     s.history.filter(h => h.status === 'redrawn' && h.tier === t).forEach(h => { const r = document.createElement('div'); r.className = 'redraw'; r.textContent = `再抽選で差し替え：${cardInfo(h.card).name}（${REASON[h.reason] || ''}）`; wrap.append(r); });
@@ -154,7 +154,7 @@ core.onEvent((name, data) => {
   if (name === 'spin') startSpin();
   else if (name === 'decel') startDecel(data.card, data.ms);
   else if (name === 'reveal') { showResult(data.card); showBanner(data.tier); }
-  else if (name === 'reset') { stopAnim(); paintCard(card, null); nameEl.classList.remove('on'); }
+  else if (name === 'reset') { seenSlots.clear(); lastPrizeKey = ''; stopAnim(); paintCard(card, null); nameEl.classList.remove('on'); }
   else if (name === 'modelReload') { const f = $('#miruFrame'); f.src = f.src; }
 });
 // ---- 吹き出しマーク：抽選中は「？」、当選は「！」 ----
