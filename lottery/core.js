@@ -6,7 +6,8 @@ import { LINES, GROUPS, ALL_IDS } from './lines.js';
 
 const NS = 'lottery.';                     // スタジオ側と混ざらないよう、保存キーはすべてこの接頭辞
 export const MIRU_MODEL_BASE = '../studio/'; // みるのモデルの共通参照先（1か所で定数化。置き場所を変えるときはここだけ）
-export const MIRU_MODEL_FILE = 'miru-v105-pro.mavatar';
+export const MODELS = { miru: { label: 'みる', file: 'miru-v105-pro.mavatar' }, tsukimi: { label: 'つきみ', file: 'tsukimi-v102-pro.mavatar' } }; // 選べるモデル（既定は みる）
+export const MIRU_MODEL_FILE = MODELS.miru.file;
 
 export const PHASES = ['SETUP', 'COMMITTED', 'OPENING', 'INTRO', 'SPINNING', 'DECELERATING', 'REVEALED', 'FINISHED', 'VERIFIED'];
 // 6回の抽選：3等×3 → 2等×2 → 1等×1（3等の景品の割り当て順は仮。変えるなら item を並べ替える）
@@ -56,7 +57,7 @@ export function createCore() {
   const fresh = () => ({ phase: 'SETUP', cur: 0, consumed: 0, history: [], commit: null, secret: null, pending: null, startedAt: null, recommits: [], verified: null, seq: 0 });
   let S = Object.assign(fresh(), store.get('state', {}));
   let restored = false;
-  const settings = Object.assign({ rate: 1.05, pitch: 1.3, volume: 1.0, tts: 'browser', gModel: 'gemini-3.8-flash-lite-tts', gVoice: 'Kore', gStyle: '明るくかわいい声で、友達に話しかけるように', miruScale: 1, miruX: 0, miruY: 0 }, store.get('settings', {}));
+  const settings = Object.assign({ rate: 1.05, pitch: 1.3, volume: 1.0, tts: 'browser', avatar: 'miru', gModel: 'gemini-3.8-flash-lite-tts', gVoice: 'Kore', gStyle: '明るくかわいい声で、友達に話しかけるように', miruScale: 1, miruX: 0, miruY: 0 }, store.get('settings', {}));
   let gKey = store.get('geminiKey', '') || '';                 // APIキーはこのPCのlocalStorage（lottery.geminiKey）にだけ置く。ログ・状態通知には含めない
 
   const rt = { expr: 'smile', subtitle: '', speaking: null, notice: null, recog: { on: false, supported: false, status: '', last: null }, recordings: { have: 0, total: ALL_IDS.length, ready: false }, gem: { status: gKey ? '準備OK' : 'キー未設定', cached: 0, prefetch: null }, audioUnlocked: false, model: null, screenSeen: true };
@@ -321,7 +322,7 @@ export function createCore() {
     if (name === 'gemPrefetch') { prefetchAll(); return { ok: true }; }
     if (name === 'gemPrefetchStop') { if (rt.gem.prefetch) rt.gem.prefetch.running = false; return { ok: true }; }
     if (name === 'ttsTest') { LINES.__test = String(payload.text || 'こんにちは、星麦みるです。声のテストだよ。'); stopSpeech(); sayIds(['__test']); return { ok: true }; }
-    if (name === 'settings') { Object.assign(settings, payload); store.set('settings', settings); if ('gModel' in payload || 'gVoice' in payload || 'gStyle' in payload) countCache(); notify(); return { ok: true }; }
+    if (name === 'settings') { Object.assign(settings, payload); store.set('settings', settings); if ('gModel' in payload || 'gVoice' in payload || 'gStyle' in payload) countCache(); if ('avatar' in payload) { rt.model = null; loadModel(); } notify(); return { ok: true }; }
     if (name === 'modelReload') { emit('modelReload', {}); log('aux', { name, source }); rt.model = null; loadModel(); return { ok: true }; }
     if (name === 'reset') return doReset(source);
     const h = handlers[name];
@@ -381,9 +382,9 @@ export function createCore() {
   // ---------- モデルの共通参照（マニフェスト） ----------
   async function loadModel() {
     try {
-      const r = await fetch(MIRU_MODEL_BASE + MIRU_MODEL_FILE, { method: 'HEAD', cache: 'no-store' });
-      rt.model = r.ok ? { file: MIRU_MODEL_FILE, size: +r.headers.get('content-length') || 0, modified: r.headers.get('last-modified') || '', ok: true } : { file: MIRU_MODEL_FILE, ok: false };
-    } catch { rt.model = { file: MIRU_MODEL_FILE, ok: false }; }
+      const m = MODELS[settings.avatar] || MODELS.miru, r = await fetch(MIRU_MODEL_BASE + m.file, { method: 'HEAD', cache: 'no-store' });
+      rt.model = r.ok ? { file: m.file, label: m.label, size: +r.headers.get('content-length') || 0, modified: r.headers.get('last-modified') || '', ok: true } : { file: m.file, label: m.label, ok: false };
+    } catch { rt.model = { file: (MODELS[settings.avatar] || MODELS.miru).file, ok: false }; }
     notify();
   }
 

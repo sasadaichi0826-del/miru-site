@@ -11,7 +11,7 @@ addEventListener('resize', fit); fit();
 // みる：配信スタジオと共通のモデルを埋め込みで参照（コピーしない）。?miru=0 で外せる
 const q = new URLSearchParams(location.search);
 if (q.get('miru') === '0') $('#miru').style.display = 'none';
-else $('#miruFrame').src = MIRU_MODEL_BASE + '?obs=1&bare=1';
+else window.__loadAvatar = a => { $('#miruFrame').src = MIRU_MODEL_BASE + '?obs=1&bare=1&avatar=' + encodeURIComponent(a); };
 
 // ---- カード描画（絵文字ではなくテキストで判別） ----
 function paintCard(el, id) {
@@ -176,5 +176,8 @@ function driveAvatar() {
 core.subscribe(render);
 $('#unlock').addEventListener('click', () => core.unlockAudio());
 core.start();
+let curAvatar = '';
+core.subscribe(s => { if (window.__loadAvatar && s.settings.avatar !== curAvatar) { curAvatar = s.settings.avatar; lastExpr = ''; window.__loadAvatar(curAvatar); } });
+core.dispatch('settings', {});
 requestAnimationFrame(driveAvatar);
 window.lottery = core; // デバッグ用

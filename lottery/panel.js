@@ -41,6 +41,7 @@ function render(s) {
   // 設定
   for (const [id, key, f] of [['#rate', 'rate', v => v.toFixed(2)], ['#pitch', 'pitch', v => v.toFixed(2)], ['#vol', 'volume', v => v.toFixed(2)]]) { if (document.activeElement !== $(id)) $(id).value = s.settings[key]; $(id + 'V').textContent = f(+$(id).value); }
   // 声・みるサイズ
+  if (document.activeElement !== $('#avatar')) $('#avatar').value = s.settings.avatar || 'miru';
   document.querySelectorAll('[name=eng]').forEach(r => r.checked = r.value === s.settings.tts);
   const gs = $('#gStatus'); gs.textContent = (s.hasKey ? 'キー保存済み' : 'キー未設定') + '／' + s.gem.status + `／保存済み音声 ${s.gem.cached}本`; gs.className = 'pill ' + (s.hasKey ? 'ok' : 'warn');
   if (document.activeElement !== $('#gModel')) $('#gModel').value = s.settings.gModel;
@@ -108,4 +109,5 @@ $('#tPlay').onclick = () => send('ttsTest', { text: $('#tText').value });
 $('#gPre').onclick = () => { if (confirm('全台詞（最大108本）をGeminiで生成して保存します。API利用料がかかる場合があります。実行しますか？')) send('gemPrefetch'); };
 $('#gPreStop').onclick = () => send('gemPrefetchStop');
 for (const [id, key] of [['#mScale', 'miruScale'], ['#mX', 'miruX'], ['#mY', 'miruY']]) $(id).oninput = () => send('settings', { [key]: +$(id).value });
+$('#avatar').onchange = () => send('settings', { avatar: $('#avatar').value });
 $('#mReset').onclick = () => send('settings', { miruScale: 1, miruX: 0, miruY: 0 });
