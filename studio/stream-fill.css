@@ -21,3 +21,9 @@ html.miru-has-broadcast #miru-widget-btn{display:block}
 .miru-page:has(.miru-grid.is-broadcast) .miru-header{position:fixed;top:0;right:0;z-index:50;opacity:0;transition:opacity .2s}
 .miru-page:has(.miru-grid.is-broadcast) .miru-header:hover{opacity:1}
 .miru-page:has(.miru-grid.is-broadcast) .miru-footer{display:none}
+
+/* ?bare=1（別ページへの埋め込み用）：みる本体だけ。背景・バッジ・ヘッダー・各種ボタンをすべて消して透明にする */
+html.miru-bare,html.miru-bare body,html.miru-bare .miru-page{background:transparent!important;background-image:none!important}
+html.miru-bare .miru-stage-frame{background:none!important;background-image:none!important}
+html.miru-bare .miru-stage-frame::before,html.miru-bare .miru-stage-frame::after{display:none!important}
+html.miru-bare .miru-stage-badge,html.miru-bare .miru-header,html.miru-bare .miru-footer,html.miru-bare #miru-widget-btn,html.miru-bare #mtts-btn,html.miru-bare #mtts,html.miru-bare .miru-pip-wrap,html.miru-bare .miru-stage-toolbar{display:none!important}

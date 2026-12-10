@@ -1,72 +1,114 @@
-:root{--cream:#F6E8C4;--ink:#EDEAF7;--lav:#C9BEEA;--panel:rgba(38,31,78,.78);--line:rgba(201,190,234,.55);--font:"Zen Maru Gothic","M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif}
+:root{--cream:#F6E8C4;--ink:#F4F1FF;--lav:#C9BEEA;--panel:rgba(38,31,78,.82);--line:rgba(201,190,234,.6);--font:"Zen Maru Gothic","M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif;
+  --gold1:#fff2b0;--gold2:#f2c230;--gold3:#b98410;--silv1:#ffffff;--silv2:#cfd6e4;--silv3:#8892a8;--brz1:#ffd9b0;--brz2:#d98a4a;--brz3:#97531f}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#1b1536;font-family:var(--font);color:var(--ink)}
-#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:url(bg.webp) center/cover no-repeat,linear-gradient(160deg,#241F45 0%,#3B3463 52%,#2B2450 100%)}  /* 背景：lottery/bg.webp（披露宴会場イラスト 1920×1080）を置くと表示。無ければ紫グラデ */
-#dots{position:absolute;inset:0;opacity:.7;background-image:radial-gradient(2px 2px at 40px 60px,#fff8 50%,transparent),radial-gradient(1.5px 1.5px at 210px 170px,#fff6 50%,transparent),radial-gradient(2px 2px at 330px 90px,#F6E8C499 50%,transparent),radial-gradient(1.5px 1.5px at 120px 280px,#fff5 50%,transparent);background-size:360px 330px}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:url(bg.webp) center/cover no-repeat,linear-gradient(160deg,#241F45,#3B3463 52%,#2B2450)}
+#stage::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(255,244,214,.0) 30%,rgba(45,28,90,.38) 100%)}
 .abs{position:absolute}
-.panel{background:var(--panel);border:2px solid var(--line);border-radius:28px;backdrop-filter:blur(2px)}
-.logo{left:40px;top:28px;padding:10px 28px;border-radius:18px;background:var(--panel);border:2px solid var(--line);color:var(--cream);font-weight:900;font-size:40px;letter-spacing:.06em;box-shadow:0 6px 18px #0005}
-.badge{right:40px;top:30px;padding:12px 34px;border-radius:99px;border:3px solid var(--line);font-weight:900;font-size:32px;display:flex;gap:16px;align-items:center;background:var(--panel);color:var(--ink)}
-.badge i{width:20px;height:20px;border-radius:50%;background:#ff4d5f;box-shadow:0 0 14px #ff4d5f;animation:bl 1.6s infinite}
-@keyframes bl{50%{opacity:.35}}
-/* 賞表示 */
-#prize{left:660px;top:24px;width:600px;text-align:center;padding:10px 20px 12px;background:var(--panel);border:2px solid var(--line);border-radius:24px}
-#prizeTier{font-size:56px;font-weight:900;color:var(--cream);line-height:1.1;letter-spacing:.06em}
-#prizeItem{margin-top:4px;font-size:32px;font-weight:700;color:var(--ink)}
-/* 左パネル */
-#left{left:40px;top:130px;width:520px;height:790px;padding:22px 24px;display:flex;flex-direction:column;gap:14px}
-#left h2{margin:0;font-size:28px;font-weight:900;color:var(--cream)}
-#remain{display:flex;gap:10px}
-.rem{flex:1;text-align:center;padding:8px 4px;border-radius:16px;background:#ffffff14;font-size:24px;font-weight:900}
-.rem b{display:block;font-size:34px;color:var(--cream)}
-#hist{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:8px}
-.h{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:14px;background:#ffffff12;font-size:22px;font-weight:700}
-.h .mc{flex:none;min-width:84px;text-align:center;padding:2px 8px;border-radius:10px;background:#fff;font-weight:900;font-size:26px}
-.h .mc.red{color:#d23a4e}.h .mc.black{color:#222}.h .mc.joker{color:#7a3fd6}
-.h small{display:block;font-size:17px;color:#cfc6ea;font-weight:500}
-.h.redrawn{opacity:.55}.h.redrawn .mc{text-decoration:line-through}
-.h.redrawn small{color:#ffb4a0}
-#hist .empty{color:#bfb6dc;font-size:22px;padding:8px}
-/* ルーレット */
-#roulette{left:640px;top:190px;width:700px;height:700px;display:flex;align-items:center;justify-content:center}
-#roulette::before{content:"";position:absolute;width:640px;height:640px;border-radius:50%;background:radial-gradient(circle,#6a58b955,transparent 68%)}
-.card{position:relative;width:360px;height:520px;border-radius:26px;background:#fffdf7;box-shadow:0 18px 60px #0008,0 0 0 6px #ffffff22;transition:transform .25s}
+/* ふわふわ漂う光の粒 */
+#bokeh{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#bokeh i{position:absolute;bottom:-60px;border-radius:50%;background:radial-gradient(circle,#fffbe8cc,#fff2c000 70%);animation:rise linear infinite}
+@keyframes rise{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:.9}100%{transform:translate(var(--dx),-1180px) scale(1.2);opacity:0}}
+.panel{background:var(--panel);border:3px solid var(--line);border-radius:32px;backdrop-filter:blur(3px);box-shadow:0 14px 40px #1d104a55}
+/* 上部 */
+.logo{left:40px;top:26px;padding:12px 34px;font-weight:900;font-size:52px;letter-spacing:.08em;color:var(--cream);text-shadow:0 2px 0 #0003;border-radius:26px;background:var(--panel);border:3px solid var(--line);box-shadow:0 8px 24px #1d104a55}
+.badge{right:40px;top:30px;padding:14px 40px;border-radius:99px;border:3px solid var(--line);font-weight:900;font-size:42px;display:flex;gap:16px;align-items:center;background:var(--panel);color:var(--ink)}
+.badge i{width:24px;height:24px;border-radius:50%;background:#ff4d5f;box-shadow:0 0 18px #ff4d5f;animation:bl 1.4s infinite}
+@keyframes bl{50%{opacity:.3;transform:scale(.8)}}
+#commit{left:48px;bottom:6px;padding:4px 16px;border-radius:12px;background:var(--panel);font:700 18px ui-monospace,Menlo,monospace;color:#d8d0f2;letter-spacing:.06em}
+#commit:empty{display:none}#commit b{color:var(--cream)}
+/* 賞表示（賞ごとに金・銀・銅） */
+#prize{left:560px;top:20px;width:800px;text-align:center;padding:10px 24px 14px;border-radius:34px;border:4px solid #fff9;background:var(--panel);transition:background .5s;overflow:hidden}
+#prize::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff7 50%,transparent 65%);transform:translateX(-120%);animation:shine 4s ease-in-out infinite;pointer-events:none}
+@keyframes shine{60%,100%{transform:translateX(120%)}}
+#prize.t1{background:linear-gradient(135deg,var(--gold1),var(--gold2) 50%,var(--gold3));color:#5a3a00}
+#prize.t2{background:linear-gradient(135deg,var(--silv1),var(--silv2) 50%,var(--silv3));color:#2b3347}
+#prize.t3{background:linear-gradient(135deg,var(--brz1),var(--brz2) 50%,var(--brz3));color:#47210a}
+#prize.pop{animation:ppop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes ppop{0%{transform:scale(.85)}100%{transform:scale(1)}}
+#prizeTier{font-size:78px;font-weight:900;line-height:1.05;letter-spacing:.06em;color:var(--cream);text-shadow:0 3px 0 #0003}
+#prize.t1 #prizeTier,#prize.t2 #prizeTier,#prize.t3 #prizeTier{color:inherit;text-shadow:0 2px 0 #fff8}
+#prizeItem{font-size:42px;font-weight:900;margin-top:2px;min-height:50px}
+/* 左：当選履歴（金銀銅） */
+#left{left:40px;top:140px;width:620px;height:760px;padding:12px 18px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+#left h2{margin:0;font-size:32px;font-weight:900;color:var(--cream);letter-spacing:.08em;text-align:center}
+.tier{border-radius:22px;padding:8px 12px 10px;border:3px solid #fff8;position:relative;overflow:hidden}
+.tier.t1{background:linear-gradient(135deg,#fff4b8,#f2c230 55%,#c58f12);color:#4f3200}
+.tier.t2{background:linear-gradient(135deg,#ffffff,#d5dbe8 55%,#98a2b8);color:#27304a}
+.tier.t3{background:linear-gradient(135deg,#ffdfbc,#dc8f50 55%,#9d5822);color:#40200a}
+.tier::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,#fff6 50%,transparent 60%);transform:translateX(-130%);animation:shine 5s ease-in-out infinite;pointer-events:none}
+.tier.t2::after{animation-delay:1.2s}.tier.t3::after{animation-delay:2.4s}
+.th{display:flex;align-items:center;gap:12px;margin-bottom:2px}
+.medal{flex:none;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;color:#fff;text-shadow:0 2px 0 #0005;border:4px solid #fffc;box-shadow:inset 0 -6px 10px #0003,0 4px 10px #0003}
+.t1 .medal{background:radial-gradient(circle at 35% 30%,#fff3a0,#e0a914 70%)}
+.t2 .medal{background:radial-gradient(circle at 35% 30%,#fff,#9ca6bc 70%)}
+.t3 .medal{background:radial-gradient(circle at 35% 30%,#ffd2a0,#b0612a 70%)}
+.th b{font-size:40px;line-height:1}
+.th small{display:block;font-size:22px;font-weight:700;opacity:.85}
+.slot{display:flex;align-items:center;gap:12px;padding:4px 10px;margin-top:5px;border-radius:14px;background:#ffffff77;min-height:56px}
+.slot.empty{background:#ffffff33;border:2px dashed #0003;color:#0006;font-size:26px;font-weight:700}
+.slot .mc{flex:none;min-width:104px;text-align:center;padding:0 10px;border-radius:12px;background:#fff;font-weight:900;font-size:38px;line-height:1.15;box-shadow:0 3px 8px #0003}
+.mc.red{color:#d23a4e}.mc.black{color:#1d1b2b}.mc.joker{color:#7a3fd6}
+.slot .it{font-size:25px;font-weight:900;line-height:1.2}
+.slot .it small{display:block;font-size:19px;font-weight:700;opacity:.75}
+.slot.new{animation:slotpop .9s cubic-bezier(.2,1.6,.4,1)}
+@keyframes slotpop{0%{transform:scale(.7);background:#fff}100%{transform:scale(1)}}
+.redraw{font-size:19px;font-weight:700;margin-top:4px;opacity:.8;text-decoration:line-through}
+/* 中央：ルーレット */
+#roulette{left:700px;top:140px;width:660px;height:760px;display:flex;align-items:center;justify-content:center;perspective:1200px}
+#rays{position:absolute;width:880px;height:880px;border-radius:50%;opacity:.0;transition:opacity .6s;
+  background:repeating-conic-gradient(from 0deg,#fff6c8aa 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 28%,transparent 68%);mask:radial-gradient(circle,#000 28%,transparent 68%);animation:spin 14s linear infinite}
+#roulette[data-s=spin] #rays,#roulette[data-s=decel] #rays{opacity:.9;animation-duration:3s}
+#roulette[data-s=win] #rays{opacity:1;animation-duration:8s}
+@keyframes spin{to{transform:rotate(360deg)}}
+#halo{position:absolute;width:640px;height:640px;border-radius:50%;background:radial-gradient(circle,#ffffffaa,#c9beea55 45%,transparent 70%);animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.08);opacity:.8}}
+#orbit{position:absolute;width:640px;height:640px;animation:spin 9s linear infinite;opacity:.0;transition:opacity .5s}
+#roulette[data-s=spin] #orbit,#roulette[data-s=decel] #orbit,#roulette[data-s=win] #orbit{opacity:1}
+#orbit i{position:absolute;left:50%;top:0;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff3b0;box-shadow:0 0 22px 8px #ffe06a}
+#orbit i:nth-child(2){transform:rotate(90deg) translateY(298px) rotate(-90deg);top:50%;left:50%;margin:-11px}
+#orbit i:nth-child(3){top:auto;bottom:0}
+#orbit i:nth-child(4){top:50%;left:0;margin-top:-11px}
+.card{position:relative;width:400px;height:570px;border-radius:30px;background:#fffdf7;box-shadow:0 22px 70px #1d104aaa,0 0 0 7px #ffffff33;transition:transform .25s;animation:floaty 5s ease-in-out infinite}
+@keyframes floaty{50%{transform:translateY(-14px) rotate(.6deg)}}
 .card.red{color:#d23a4e}.card.black{color:#1d1b2b}.card.joker{color:#7a3fd6;background:linear-gradient(160deg,#fff8e0,#f0e6ff)}
 .card .tl,.card .br{position:absolute;font-weight:900;line-height:1;text-align:center}
-.card .tl{left:22px;top:20px}.card .br{right:22px;bottom:20px;transform:rotate(180deg)}
-.card .tl b,.card .br b{display:block;font-size:64px}.card .tl span,.card .br span{display:block;font-size:50px;margin-top:2px}
-.card .ct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:230px;font-weight:900}
-.card.face .ct{flex-direction:column;font-size:150px;line-height:1}.card.face .ct small{font-size:120px}
-.card.joker .ct{font-size:92px;letter-spacing:.04em;flex-direction:column}.card.joker .ct small{font-size:150px;line-height:1}
-.card.back{background:repeating-linear-gradient(45deg,#4b3f8f 0 18px,#5a4da3 18px 36px);color:transparent;border:14px solid #fffdf7}
+.card .tl{left:24px;top:22px}.card .br{right:24px;bottom:22px;transform:rotate(180deg)}
+.card .tl b,.card .br b{display:block;font-size:78px}.card .tl span,.card .br span{display:block;font-size:60px;margin-top:2px}
+.card .ct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:280px;font-weight:900}
+.card.face .ct{flex-direction:column;font-size:180px;line-height:1}.card.face .ct small{font-size:140px}
+.card.joker .ct{font-size:108px;letter-spacing:.04em;flex-direction:column}.card.joker .ct small{font-size:170px;line-height:1}
+.card.back{background:repeating-linear-gradient(45deg,#4b3f8f 0 20px,#5f52ae 20px 40px);border:16px solid #fffdf7;box-shadow:0 22px 70px #1d104aaa,0 0 0 7px #ffffff33,inset 0 0 40px #0005}
+.card.back::after{content:"♠ ♥ ♦ ♣";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:900;color:#fff9;letter-spacing:.15em;text-shadow:0 3px 8px #0006}
 .card.back .tl,.card.back .br,.card.back .ct{display:none}
-.card.spin{filter:blur(1.2px)}
-.card.win{animation:pop .9s cubic-bezier(.2,1.6,.4,1) both;box-shadow:0 18px 70px #0009,0 0 0 8px var(--cream),0 0 90px #F6E8C4aa}
-@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.14)}100%{transform:scale(1.06)}}
-#cardName{position:absolute;left:0;right:0;bottom:-6px;text-align:center;font-size:44px;font-weight:900;color:var(--cream);opacity:0;transition:opacity .4s}
-#cardName.on{opacity:1}
-/* みる（共通モデル：スタジオを埋め込み） */
-#miru{left:1380px;top:130px;width:500px;height:790px;border-radius:32px;border:4px solid var(--line);overflow:hidden;background:#2b2450;box-shadow:0 18px 50px #0006}
-#miru iframe{width:100%;height:100%;border:0;display:block}
-#miru.speaking{box-shadow:0 0 0 6px #F6E8C4aa,0 0 50px #F6E8C466;animation:sp .5s ease-in-out infinite alternate}
-@keyframes sp{to{transform:scale(1.008)}}
+.card.spin{animation:wob .12s linear infinite;filter:blur(1.4px)}
+@keyframes wob{0%{transform:rotate(-1.6deg) scale(1.02)}50%{transform:rotate(1.6deg) scale(1.0)}100%{transform:rotate(-1.6deg) scale(1.02)}}
+.card.win{animation:pop .9s cubic-bezier(.2,1.6,.4,1) both,glow 1.6s ease-in-out .9s infinite alternate}
+@keyframes pop{0%{transform:scale(.7) rotate(-6deg)}60%{transform:scale(1.2) rotate(2deg)}100%{transform:scale(1.1)}}
+@keyframes glow{0%{box-shadow:0 22px 70px #1d104aaa,0 0 0 9px var(--cream),0 0 80px #ffe9a8aa}100%{box-shadow:0 22px 70px #1d104aaa,0 0 0 9px #fff,0 0 140px #ffe9a8}}
+#cardName{position:absolute;left:50%;bottom:4px;transform:translateX(-50%) scale(.8);padding:6px 38px;border-radius:99px;background:var(--panel);border:3px solid var(--line);font-size:56px;font-weight:900;color:var(--cream);white-space:nowrap;opacity:0;transition:opacity .4s,transform .5s cubic-bezier(.2,1.6,.4,1)}
+#cardName.on{opacity:1;transform:translateX(-50%) scale(1)}
+/* 当選バナー */
+#banner{position:absolute;left:0;right:0;top:300px;text-align:center;z-index:7;font-size:150px;font-weight:900;letter-spacing:.1em;pointer-events:none;opacity:0;color:#fff;-webkit-text-stroke:10px #5b2f9a;paint-order:stroke fill;text-shadow:0 10px 30px #0008}
+#banner.t1{color:#ffe36a;-webkit-text-stroke-color:#7a4a00}#banner.t2{color:#eef2fb;-webkit-text-stroke-color:#3d4866}#banner.t3{color:#ffc99a;-webkit-text-stroke-color:#6b3510}
+#banner.on{animation:banner 3.6s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes banner{0%{opacity:0;transform:translateY(-120px) scale(.4)}12%{opacity:1;transform:translateY(0) scale(1.15)}22%{transform:scale(1)}82%{opacity:1}100%{opacity:0;transform:scale(1.1)}}
+/* みる */
+#miru{left:1380px;top:110px;width:520px;height:790px;background:none;border:0;overflow:visible;filter:drop-shadow(0 12px 24px #1d104a88)}
+#miru iframe{width:100%;height:100%;border:0;display:block;background:transparent;color-scheme:normal}
+#miru.speaking{filter:drop-shadow(0 0 22px #F6E8C4) drop-shadow(0 12px 24px #1d104a88);animation:sp .5s ease-in-out infinite alternate}
+@keyframes sp{to{transform:scale(1.01)}}
 /* 字幕 */
-#sub{left:40px;right:40px;bottom:28px;min-height:96px;padding:16px 36px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:40px;font-weight:900;line-height:1.4;border-radius:24px;background:rgba(21,13,44,.86);border:2px solid var(--line);opacity:0;transition:opacity .3s}
-#sub.on{opacity:1}
-/* コミットメント */
-#commit{left:40px;bottom:136px;padding:4px 14px;border-radius:12px;background:var(--panel);font:700 18px ui-monospace,Menlo,monospace;color:#cfc6ea;letter-spacing:.06em}
-#commit:empty{display:none}
-#commit b{color:var(--cream)}
+#sub{left:40px;right:40px;bottom:38px;min-height:96px;padding:10px 40px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:42px;font-weight:900;line-height:1.3;border-radius:30px;background:rgba(30,18,66,.9);border:3px solid var(--line);opacity:0;transform:translateY(20px);transition:opacity .35s,transform .35s;color:#fff}
+#sub.on{opacity:1;transform:none}
 /* 開示 */
-#verify{left:200px;top:120px;width:1520px;height:780px;padding:30px 40px;display:none;z-index:8;overflow:hidden}
+#verify{left:120px;top:110px;width:1680px;height:820px;padding:30px 44px;display:none;z-index:8;overflow:hidden}
 #verify.on{display:block}
-#verify h2{margin:0 0 8px;font-size:40px;color:var(--cream)}
-#verify .mono{font:600 20px ui-monospace,Menlo,monospace;word-break:break-all;color:#ddd6f5}
-#vgrid{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;margin-top:14px;font:700 22px ui-monospace,Menlo,monospace}
-#vgrid span{padding:3px 6px;background:#ffffff12;border-radius:8px;text-align:center}
-#vgrid .red{color:#ff8fa0}
-/* ファンファーレ */
+#verify h2{margin:0 0 10px;font-size:48px;color:var(--cream)}
+#verify .mono{font:600 22px ui-monospace,Menlo,monospace;word-break:break-all;color:#e6e0fa}
+#vgrid{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;margin-top:14px;font:700 26px ui-monospace,Menlo,monospace}
+#vgrid span{padding:3px 6px;background:#ffffff18;border-radius:8px;text-align:center}
+#vgrid .red{color:#ff9aab}
 #fx{position:absolute;inset:0;pointer-events:none;z-index:9}
-/* 音声有効化 */
-#unlock{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:rgba(20,14,44,.88);font-size:48px;font-weight:900;cursor:pointer;text-align:center}
-#unlock small{font-size:26px;font-weight:500;color:#cfc6ea}
+#unlock{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;background:rgba(38,22,86,.9);font-size:68px;font-weight:900;cursor:pointer;text-align:center;animation:breathe 3s ease-in-out infinite}
+#unlock small{font-size:30px;font-weight:700;color:#d8d0f2}

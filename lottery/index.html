@@ -10,19 +10,17 @@
 </head>
 <body>
 <div id="stage">
-  <div id="dots"></div>
+  <div id="bokeh"></div>
   <div class="abs logo">トランプ抽選会</div>
   <div class="abs badge"><i></i>抽選会 LIVE</div>
   <div class="abs" id="prize"><div id="prizeTier"></div><div id="prizeItem"></div></div>
 
-  <aside class="abs panel" id="left">
-    <h2>残り当選枠</h2><div id="remain"></div>
-    <h2>当選履歴</h2><div id="hist"></div>
-  </aside>
+  <aside class="abs panel" id="left"><h2>当選者</h2><div id="tiers"></div></aside>
 
-  <div class="abs" id="roulette"><div class="card back" id="card"></div><div id="cardName"></div></div>
+  <div class="abs" id="roulette" data-s="idle"><div id="rays"></div><div id="halo"></div><div id="orbit"><i></i><i></i><i></i><i></i></div><div class="card back" id="card"></div><div id="cardName"></div></div>
+  <div id="banner"></div>
 
-  <div class="abs" id="miru"><iframe id="miruFrame" title="星麦みる" allow="autoplay"></iframe></div>
+  <div class="abs" id="miru"><iframe id="miruFrame" allowtransparency="true" title="星麦みる" allow="autoplay"></iframe></div>
 
   <div class="abs" id="commit"></div>
   <div class="abs" id="sub"></div>

@@ -11,7 +11,7 @@ addEventListener('resize', fit); fit();
 // みる：配信スタジオと共通のモデルを埋め込みで参照（コピーしない）。?miru=0 で外せる
 const q = new URLSearchParams(location.search);
 if (q.get('miru') === '0') $('#miru').style.display = 'none';
-else $('#miruFrame').src = MIRU_MODEL_BASE + '?obs=1';
+else $('#miruFrame').src = MIRU_MODEL_BASE + '?obs=1&bare=1';
 
 // ---- カード描画（絵文字ではなくテキストで判別） ----
 function paintCard(el, id) {
@@ -62,11 +62,15 @@ function showResult(id) {
   nameEl.textContent = cardInfo(id).name; nameEl.classList.add('on'); confetti();
 }
 
+function showBanner(tier) {
+  const b = $('#banner'), T = TIER[tier]; b.className = ''; b.textContent = `${T.label} 当選！`; void b.offsetWidth; b.className = T.cls + ' on';
+  if (tier === '1st') { setTimeout(confetti, 700); setTimeout(confetti, 1400); } else setTimeout(confetti, 800);
+}
 // ---- ファンファーレ（紙吹雪・星の粒子） ----
 const fx = $('#fx'), g = fx.getContext('2d'); let parts = [], fxRaf = 0;
 function confetti() {
   const cols = ['#F6E8C4', '#C9BEEA', '#ff9cc2', '#ffe066', '#9fd4ff', '#fff'];
-  for (let i = 0; i < 160; i++) parts.push({ x: 960 + (randomBelow(600) - 300), y: 520, vx: (randomBelow(2000) - 1000) / 60, vy: -(8 + randomBelow(1600) / 100), r: 6 + randomBelow(10), c: cols[randomBelow(cols.length)], a: randomBelow(628) / 100, star: randomBelow(3) === 0, life: 0 });
+  for (let i = 0; i < 260; i++) parts.push({ x: 960 + (randomBelow(600) - 300), y: 520, vx: (randomBelow(2000) - 1000) / 60, vy: -(8 + randomBelow(1600) / 100), r: 6 + randomBelow(10), c: cols[randomBelow(cols.length)], a: randomBelow(628) / 100, star: randomBelow(3) === 0, life: 0 });
   if (!fxRaf) fxRaf = requestAnimationFrame(stepFx);
 }
 function stepFx() {
@@ -80,22 +84,47 @@ function stepFx() {
   fxRaf = parts.length ? requestAnimationFrame(stepFx) : 0;
 }
 
+// ふわふわ漂う光の粒（背景の演出）
+const bk = $('#bokeh');
+for (let i = 0; i < 22; i++) { const e = document.createElement('i'), sz = 18 + randomBelow(60); e.style.cssText = `left:${randomBelow(1920)}px;width:${sz}px;height:${sz}px;--dx:${randomBelow(240) - 120}px;animation-duration:${14 + randomBelow(16)}s;animation-delay:-${randomBelow(24)}s`; bk.append(e); }
 // ---- 状態 → 表示 ----
-let lastPhase = null;
+let lastPhase = null, lastRendered = false;
+const TIER = { '1st': { cls: 't1', n: '1', label: '1等' }, '2nd': { cls: 't2', n: '2', label: '2等' }, '3rd': { cls: 't3', n: '3', label: '3等' } };
+const REASON = { absent: '不在', decline: '辞退', won: '当選済み' };
+let lastPrizeKey = '';
+const seenSlots = new Set();
 function render(s) {
   const d = s.draw;
   const pre = ['SETUP', 'COMMITTED'].includes(s.phase);
-  $('#prizeTier').textContent = pre ? '抽選会 準備中' : s.phase === 'OPENING' ? 'ようこそ！' : ['FINISHED', 'VERIFIED'].includes(s.phase) ? '抽選会 おしまい' : `${d.label} ― ${d.nth}人目`;
-  $('#prizeItem').textContent = ['INTRO', 'SPINNING', 'DECELERATING', 'REVEALED'].includes(s.phase) ? d.item : '';
-  const rm = $('#remain'); rm.replaceChildren(...s.remaining.map(r => { const e = document.createElement('div'); e.className = 'rem'; e.innerHTML = `${r.label}<b>あと ${r.left}</b>`; return e; }));
-  const hist = $('#hist'); hist.replaceChildren();
-  if (!s.history.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'まだ当選者はいません'; hist.append(e); }
-  [...s.history].reverse().forEach(h => {
-    const e = document.createElement('div'); e.className = 'h' + (h.status === 'redrawn' ? ' redrawn' : '');
-    const t = document.createElement('div'); t.innerHTML = `${h.label} ${h.nth}人目<small></small>`;
-    t.querySelector('small').textContent = h.status === 'redrawn' ? `再抽選により差し替え（${{ absent: '不在', decline: '辞退', won: '当選済み' }[h.reason] || ''}）` : h.item;
-    e.append(miniCard(h.card), t); hist.append(e);
-  });
+  const inDraw = ['INTRO', 'SPINNING', 'DECELERATING', 'REVEALED'].includes(s.phase);
+  const pz = $('#prize');
+  $('#prizeTier').textContent = pre ? 'もうすぐ抽選会' : s.phase === 'OPENING' ? 'ようこそ！' : ['FINISHED', 'VERIFIED'].includes(s.phase) ? 'ご参加ありがとう' : `${d.label} ― ${d.nth}人目`;
+  $('#prizeItem').textContent = inDraw ? d.item : '';
+  const key = inDraw ? d.tier + d.nth : s.phase;
+  pz.classList.remove('t1', 't2', 't3'); if (inDraw) pz.classList.add(TIER[d.tier].cls);
+  if (key !== lastPrizeKey) { lastPrizeKey = key; pz.classList.remove('pop'); void pz.offsetWidth; pz.classList.add('pop'); }
+  // 当選履歴：1等→2等→3等の順に、金・銀・銅でくくる。まだの枠は「？」で表示
+  const box = $('#tiers'); box.replaceChildren();
+  for (const t of ['1st', '2nd', '3rd']) {
+    const T = TIER[t], draws = s.draws.map((x, i) => ({ ...x, i })).filter(x => x.tier === t);
+    const won = s.history.filter(h => h.status === 'won' && h.tier === t);
+    const wrap = document.createElement('div'); wrap.className = 'tier ' + T.cls;
+    const head = document.createElement('div'); head.className = 'th';
+    head.innerHTML = `<div class="medal">${T.n}</div><div><b>${T.label}</b><small>${won.length} / ${draws.length} 決定</small></div>`;
+    wrap.append(head);
+    draws.forEach((dr, k) => {
+      const w = won.find(x => x.nth === dr.nth), row = document.createElement('div');
+      if (w) {
+        row.className = 'slot'; row.append(miniCard(w.card));
+        const it = document.createElement('div'); it.className = 'it'; it.textContent = w.item; row.append(it);
+        const sk = 'w' + w.no; if (!seenSlots.has(sk)) { seenSlots.add(sk); if (lastRendered) row.classList.add('new'); }
+      } else { row.className = 'slot empty'; row.textContent = `？　${dr.item}`; }
+      wrap.append(row);
+    });
+    s.history.filter(h => h.status === 'redrawn' && h.tier === t).forEach(h => { const r = document.createElement('div'); r.className = 'redraw'; r.textContent = `再抽選で差し替え：${cardInfo(h.card).name}（${REASON[h.reason] || ''}）`; wrap.append(r); });
+    box.append(wrap);
+  }
+  lastRendered = true;
   $('#commit').innerHTML = s.commit ? `COMMIT <b>${s.commit.hash.slice(0, 16)}</b>…${s.recommits.length ? `（再コミット ${s.recommits.length} 回）` : ''}` : '';
   $('#sub').textContent = s.subtitle; $('#sub').classList.toggle('on', !!s.subtitle);
   $('#miru').classList.toggle('speaking', s.speaking);
@@ -112,6 +141,7 @@ function render(s) {
     s.reveal.order.forEach(id => { const c = cardInfo(id), sp = document.createElement('span'); sp.className = c.color === 'red' ? 'red' : ''; sp.textContent = c.joker ? '★JK' : c.sym + c.short; grid.append(sp); });
     v.append(h, p1, p2, p3, grid);
   }
+  $('#roulette').dataset.s = s.phase === 'SPINNING' ? 'spin' : s.phase === 'DECELERATING' ? 'decel' : s.phase === 'REVEALED' ? 'win' : 'idle';
   // 停止中の状態に表示を合わせる（演出中は触らない）
   if (s.phase !== lastPhase) {
     if (['SETUP', 'COMMITTED', 'OPENING', 'INTRO'].includes(s.phase)) { stopAnim(); paintCard(card, null); nameEl.classList.remove('on'); }
@@ -123,7 +153,7 @@ function render(s) {
 core.onEvent((name, data) => {
   if (name === 'spin') startSpin();
   else if (name === 'decel') startDecel(data.card, data.ms);
-  else if (name === 'reveal') showResult(data.card);
+  else if (name === 'reveal') { showResult(data.card); showBanner(data.tier); }
   else if (name === 'reset') { stopAnim(); paintCard(card, null); nameEl.classList.remove('on'); }
   else if (name === 'modelReload') { const f = $('#miruFrame'); f.src = f.src; }
 });
