@@ -273,7 +273,7 @@ export function createCore() {
       await log(first ? 'commit' : 'recommit', first ? { hash: cm.hash } : { oldHash: old && old.hash, newHash: cm.hash, reason: (pl && pl.reason) || '' });
     },
     open() { S.phase = 'OPENING'; S.startedAt = new Date().toISOString(); save(); log('open', {}); stopSpeech(); sayGroup('opening'); sayGroup('self1'); sayGroup('self2'); }, // 挨拶 → 自己紹介(A) → お祝い(B)
-    rules() { log('rules', {}); sayGroup('rules', { replace: true }); },
+    rules() { log('rules', {}); stopSpeech(); sayGroup('rules0'); sayGroup('rules'); }, // 抽選会の説明（ていねい）→ 引き方 → 景品
     next() {
       if (S.phase === 'OPENING') { enterIntro(false); return; }
       if (S.cur >= lastDrawIdx) { S.phase = 'FINISHED'; save(); log('finished', {}); stopSpeech(); notify(); return; } // 全6回終了。締めは「締め」で再生
