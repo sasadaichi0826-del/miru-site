@@ -1,6 +1,6 @@
 // ゲストに見せる画面（表示専用）。操作ボタンは置かない。操作は panel.html から。
-import { createCore, MIRU_MODEL_BASE } from './core.js?v=20261211a';
-import { cardInfo, randomBelow, allCardIds } from './engine.js?v=20261211a';
+import { createCore, MIRU_MODEL_BASE } from './core.js?v=20261211c';
+import { cardInfo, randomBelow, allCardIds } from './engine.js?v=20261211c';
 
 const $ = s => document.querySelector(s);
 const core = createCore();

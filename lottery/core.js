@@ -1,8 +1,8 @@
 // 進行コントローラ（状態機械）・抽選の消費・台詞再生・音声コマンド・保存と復帰。
 // 画面（index.html）の中で動き、操作パネル（panel.html）は BroadcastChannel で命令を送り、状態を受け取る。
 // 音声コマンドもボタンも、同じ dispatch(name, payload, source) を通る（挙動・ログが完全に同一）。
-import { makeCommitment, verifyCommitment, AuditLog, cardInfo, verifyChain } from './engine.js?v=20261211a';
-import { LINES, GROUPS, ALL_IDS } from './lines.js?v=20261211a';
+import { makeCommitment, verifyCommitment, AuditLog, cardInfo, verifyChain } from './engine.js?v=20261211c';
+import { LINES, GROUPS, ALL_IDS } from './lines.js?v=20261211c';
 
 const NS = 'lottery.';                     // スタジオ側と混ざらないよう、保存キーはすべてこの接頭辞
 export const MIRU_MODEL_BASE = '../studio/'; // みるのモデルの共通参照先（1か所で定数化。置き場所を変えるときはここだけ）
@@ -57,7 +57,7 @@ export function createCore() {
   const fresh = () => ({ phase: 'SETUP', cur: 0, consumed: 0, history: [], commit: null, secret: null, pending: null, startedAt: null, recommits: [], verified: null, seq: 0 });
   let S = Object.assign(fresh(), store.get('state', {}));
   let restored = false;
-  const settings = Object.assign({ rate: 1.05, pitch: 1.3, volume: 1.0, tts: 'browser', avatar: 'miru', gModel: 'gemini-3.8-flash-lite-tts', gVoice: 'voice_tw8nzk6afkkb', gStyle: '明るくかわいい声で、友達に話しかけるように', miruScale: 1, miruX: 0, miruY: 0 }, store.get('settings', {}));
+  const settings = Object.assign({ rate: 1.05, pitch: 1.3, volume: 1.0, tts: 'browser', avatar: 'miru', gModel: 'gemini-3.8-flash-lite-tts', gVoice: 'voice_tw8nzk6afkkb', gStyle: '明るくかわいい声で、友達に話しかけるように', miruScale: 1, miruX: 0, miruY: 0, gapMs: 3000 }, store.get('settings', {}));
   if (!String(settings.gVoice).startsWith('voice_')) settings.gVoice = 'voice_tw8nzk6afkkb'; // 既定の声（Leda/Kore等）は使わない。みる専用ボイスに固定
   let gKey = store.get('geminiKey', '') || '';                 // APIキーはこのPCのlocalStorage（lottery.geminiKey）にだけ置く。ログ・状態通知には含めない
 
@@ -208,9 +208,15 @@ export function createCore() {
   }
 
   async function pump() {
-    if (playing) return; playing = true; const myGen = gen;
+    if (playing) return; playing = true; const myGen = gen; let played = false;
     while (queue.length && gen === myGen) {
-      const id = queue.shift(), text = LINES[id]; if (!text) continue;
+      const { id, gap } = queue.shift(), text = LINES[id]; if (!text) continue;
+      if (played && gap > 0) { // 台詞と台詞の間に「間」を入れる（字幕と口は閉じておく）
+        clearTimeout(clearSub); rt.subtitle = ''; rt.speaking = null; notify();
+        for (let t = 0; t < gap && gen === myGen; t += 100) await new Promise(r => setTimeout(r, 100));
+        if (gen !== myGen) return;
+      }
+      played = true;
       clearTimeout(clearSub); rt.subtitle = text; rt.expr = exprFor(id); rt.speaking = { id, text, source: have.has(id) ? 'file' : 'tts' }; notify();
       await (have.has(id) ? playFile(id, myGen) : useGem() ? playGem(text, myGen) : speakText(text, myGen));
     }
@@ -219,7 +225,7 @@ export function createCore() {
     clearSub = setTimeout(() => { if (!busy()) { rt.subtitle = ''; notify(); } }, 1600);
   }
   /** 台詞IDの配列をそのまま順番に再生 */
-  const sayIds = ids => { queue.push(...ids); if (useGem()) ids.forEach(id => !have.has(id) && LINES[id] && gemBlob(LINES[id]).catch(() => {})); pump(); }; // 連結再生が途切れないよう、先に全部の生成を始めておく
+  const sayIds = (ids, gap = settings.gapMs) => { queue.push(...ids.map(id => ({ id, gap }))); if (useGem()) ids.forEach(id => !have.has(id) && LINES[id] && gemBlob(LINES[id]).catch(() => {})); pump(); }; // 連結再生が途切れないよう、先に全部の生成を始めておく
   /** 場面グループから台詞を選んで再生。SEQUENTIAL は a→b→c を全部、それ以外はランダムに1本 */
   function sayGroup(group, opts = {}) {
     const ids = GROUPS[group]; if (!ids) return [];
@@ -249,7 +255,7 @@ export function createCore() {
     const tier = DRAWS[S.pending ? S.pending.cur : S.cur].tier;
     const a = lastLine.reveal = pick(GROUPS.reveal, lastLine.reveal);
     const w = lastLine['win_' + tier] = pick(GROUPS['win_' + tier], lastLine['win_' + tier]);
-    stopSpeech(); sayIds(isRedraw ? [pickRedraw(), 'card_' + card, w] : [a, 'card_' + card, w]); // reveal → card → win を間を空けず連結
+    stopSpeech(); sayIds(isRedraw ? [pickRedraw(), 'card_' + card, w] : [a, 'card_' + card, w], 0); // reveal → card → win を間を空けず連結
   }
   const pickRedraw = () => (lastLine.redraw = pick(GROUPS.redraw, lastLine.redraw));
 

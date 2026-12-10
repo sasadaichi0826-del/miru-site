@@ -41,6 +41,7 @@ function render(s) {
   // 設定
   for (const [id, key, f] of [['#rate', 'rate', v => v.toFixed(2)], ['#pitch', 'pitch', v => v.toFixed(2)], ['#vol', 'volume', v => v.toFixed(2)]]) { if (document.activeElement !== $(id)) $(id).value = s.settings[key]; $(id + 'V').textContent = f(+$(id).value); }
   $('#bPurge').textContent = `保管データだけ削除（${s.archiveCount || 0}件）`; $('#bPurge').disabled = !s.archiveCount;
+  if (document.activeElement !== $('#gap')) $('#gap').value = (s.settings.gapMs ?? 3000) / 1000; $('#gapV').textContent = (+$('#gap').value).toFixed(1) + '秒';
   // 声・みるサイズ
   if (document.activeElement !== $('#avatar')) $('#avatar').value = s.settings.avatar || 'miru';
   document.querySelectorAll('[name=eng]').forEach(r => r.checked = r.value === s.settings.tts);
@@ -117,4 +118,5 @@ $('#gPre').onclick = () => { if (confirm('全台詞（最大108本）をGemini�
 $('#gPreStop').onclick = () => send('gemPrefetchStop');
 for (const [id, key] of [['#mScale', 'miruScale'], ['#mX', 'miruX'], ['#mY', 'miruY']]) $(id).oninput = () => send('settings', { [key]: +$(id).value });
 $('#avatar').onchange = () => send('settings', { avatar: $('#avatar').value });
+$('#gap').oninput = () => { $('#gapV').textContent = (+$('#gap').value).toFixed(1) + '秒'; send('settings', { gapMs: Math.round(+$('#gap').value * 1000) }); };
 $('#mReset').onclick = () => send('settings', { miruScale: 1, miruX: 0, miruY: 0 });
