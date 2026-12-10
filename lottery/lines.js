@@ -1,7 +1,7 @@
 // みるの台詞データ（仕様 第6章）。正本：script-lines.md（2026-12 改訂版・世界観ネタ除去）。場面ID・文面は正本のまま。
 // カード名の台詞（card_*）は「スート＋の＋数字読み＋！」。ジョーカーのみ長い台詞。
 // ★文面を直すときは、ここの値だけ書き換える（IDは変えない）。収録音声を置くと、そのIDだけ lines/<ID>.mp3 が優先される。
-import { allCardIds, cardInfo } from './engine.js';
+import { allCardIds, cardInfo } from './engine.js?v=20261211a';
 
 export const LINES = {
   opening_a: 'みんな、こんにちはー！　大地が作ったAIキャラクターの、星麦みるです。今日は大地とりなの結婚式で、抽選会の司会をやらせてもらいます',

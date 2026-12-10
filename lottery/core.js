@@ -1,8 +1,8 @@
 // 進行コントローラ（状態機械）・抽選の消費・台詞再生・音声コマンド・保存と復帰。
 // 画面（index.html）の中で動き、操作パネル（panel.html）は BroadcastChannel で命令を送り、状態を受け取る。
 // 音声コマンドもボタンも、同じ dispatch(name, payload, source) を通る（挙動・ログが完全に同一）。
-import { makeCommitment, verifyCommitment, AuditLog, cardInfo, verifyChain } from './engine.js';
-import { LINES, GROUPS, ALL_IDS } from './lines.js';
+import { makeCommitment, verifyCommitment, AuditLog, cardInfo, verifyChain } from './engine.js?v=20261211a';
+import { LINES, GROUPS, ALL_IDS } from './lines.js?v=20261211a';
 
 const NS = 'lottery.';                     // スタジオ側と混ざらないよう、保存キーはすべてこの接頭辞
 export const MIRU_MODEL_BASE = '../studio/'; // みるのモデルの共通参照先（1か所で定数化。置き場所を変えるときはここだけ）
