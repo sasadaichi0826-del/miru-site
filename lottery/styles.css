@@ -1,11 +1,11 @@
 :root{--cream:#F6E8C4;--ink:#EDEAF7;--lav:#C9BEEA;--panel:rgba(38,31,78,.78);--line:rgba(201,190,234,.55);--font:"Zen Maru Gothic","M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#1b1536;font-family:var(--font);color:var(--ink)}
-#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:linear-gradient(160deg,#241F45 0%,#3B3463 52%,#2B2450 100%)}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:url(bg.png) center/cover no-repeat,linear-gradient(160deg,#241F45 0%,#3B3463 52%,#2B2450 100%)}  /* 背景：lottery/bg.png（披露宴会場イラスト 1920×1080）を置くと表示。無ければ紫グラデ */
 #dots{position:absolute;inset:0;opacity:.7;background-image:radial-gradient(2px 2px at 40px 60px,#fff8 50%,transparent),radial-gradient(1.5px 1.5px at 210px 170px,#fff6 50%,transparent),radial-gradient(2px 2px at 330px 90px,#F6E8C499 50%,transparent),radial-gradient(1.5px 1.5px at 120px 280px,#fff5 50%,transparent);background-size:360px 330px}
 .abs{position:absolute}
 .panel{background:var(--panel);border:2px solid var(--line);border-radius:28px;backdrop-filter:blur(2px)}
-.logo{left:40px;top:28px;padding:10px 24px;background:#C9BEEA;color:#3a2c6e;font-weight:900;font-size:40px;font-style:italic;letter-spacing:.02em;box-shadow:0 6px 18px #0005}
+.logo{left:40px;top:28px;padding:10px 28px;border-radius:18px;background:var(--panel);border:2px solid var(--line);color:var(--cream);font-weight:900;font-size:40px;letter-spacing:.06em;box-shadow:0 6px 18px #0005}
 .badge{right:40px;top:30px;padding:12px 34px;border-radius:99px;border:3px solid var(--line);font-weight:900;font-size:32px;display:flex;gap:16px;align-items:center;background:#ffffff10}
 .badge i{width:20px;height:20px;border-radius:50%;background:#ff4d5f;box-shadow:0 0 14px #ff4d5f;animation:bl 1.6s infinite}
 @keyframes bl{50%{opacity:.35}}
