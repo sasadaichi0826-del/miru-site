@@ -40,6 +40,14 @@ function render(s) {
   $('#micTip').textContent = s.micTip;
   // 設定
   for (const [id, key, f] of [['#rate', 'rate', v => v.toFixed(2)], ['#pitch', 'pitch', v => v.toFixed(2)], ['#vol', 'volume', v => v.toFixed(2)]]) { if (document.activeElement !== $(id)) $(id).value = s.settings[key]; $(id + 'V').textContent = f(+$(id).value); }
+  // 声・みるサイズ
+  document.querySelectorAll('[name=eng]').forEach(r => r.checked = r.value === s.settings.tts);
+  const gs = $('#gStatus'); gs.textContent = (s.hasKey ? 'キー保存済み' : 'キー未設定') + '／' + s.gem.status + `／保存済み音声 ${s.gem.cached}本`; gs.className = 'pill ' + (s.hasKey ? 'ok' : 'warn');
+  if (document.activeElement !== $('#gModel')) $('#gModel').value = s.settings.gModel;
+  if (document.activeElement !== $('#gVoice')) $('#gVoice').value = s.settings.gVoice;
+  if (document.activeElement !== $('#gStyle')) $('#gStyle').value = s.settings.gStyle;
+  const pf = s.gem.prefetch; $('#gProg').textContent = pf ? `${pf.running ? '生成中' : '完了'} ${pf.done}/${pf.total}　失敗 ${pf.errors}${pf.last ? '　最後のエラー：' + pf.last : ''}` : '';
+  for (const [id, key] of [['#mScale', 'miruScale'], ['#mX', 'miruX'], ['#mY', 'miruY']]) { if (document.activeElement !== $(id)) $(id).value = s.settings[key]; $(id + 'V').textContent = key === 'miruScale' ? (+$(id).value).toFixed(2) + '倍' : $(id).value + 'px'; }
   // 履歴
   const h = $('#hist'); h.replaceChildren();
   if (!s.history.length) h.textContent = 'まだありません';
@@ -86,3 +94,18 @@ addEventListener('keydown', e => {
 
 // ボタンを押したあとフォーカスを外す（直後の Space/Enter がボタンに効いて二重に発火するのを防ぐ）
 addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
+
+// ---- 声（Gemini）・みるサイズ ----
+const VOICES = ['Kore', 'Leda', 'Aoede', 'Zephyr', 'Puck', 'Autonoe', 'Callirrhoe', 'Achernar', 'Laomedeia', 'Sulafat'];
+$('#gVoice').innerHTML = VOICES.map(v => `<option>${v}</option>`).join('');
+document.querySelectorAll('[name=eng]').forEach(r => r.onchange = () => send('settings', { tts: r.value }));
+$('#gSave').onclick = () => { send('gemKey', { key: $('#gKey').value }); $('#gKey').value = ''; };
+$('#gImport').onclick = () => send('gemKeyFromStudio');
+$('#gModel').onchange = () => send('settings', { gModel: $('#gModel').value });
+$('#gVoice').onchange = () => send('settings', { gVoice: $('#gVoice').value });
+$('#gStyle').onchange = () => send('settings', { gStyle: $('#gStyle').value });
+$('#tPlay').onclick = () => send('ttsTest', { text: $('#tText').value });
+$('#gPre').onclick = () => { if (confirm('全台詞（最大108本）をGeminiで生成して保存します。API利用料がかかる場合があります。実行しますか？')) send('gemPrefetch'); };
+$('#gPreStop').onclick = () => send('gemPrefetchStop');
+for (const [id, key] of [['#mScale', 'miruScale'], ['#mX', 'miruX'], ['#mY', 'miruY']]) $(id).oninput = () => send('settings', { [key]: +$(id).value });
+$('#mReset').onclick = () => send('settings', { miruScale: 1, miruX: 0, miruY: 0 });

@@ -107,6 +107,38 @@ input[type=range]{vertical-align:middle;width:140px}
     <div>音量 <input type="range" id="vol" min="0" max="1" step="0.05"> <span id="volV"></span></div>
   </section>
 
+  <section class="wide">
+    <h2>声（Gemini TTS）</h2>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+      <label><input type="radio" name="eng" value="browser"> ブラウザ読み上げ（オフライン可）</label>
+      <label><input type="radio" name="eng" value="gemini"> Gemini TTS（かわいい声・要ネット／事前生成すればオフライン可）</label>
+      <span class="pill" id="gStatus">—</span>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      APIキー <input type="password" id="gKey" placeholder="AIza…（このPCにだけ保存）" style="width:260px">
+      <button id="gSave" class="tiny">保存</button><button id="gImport" class="tiny">スタジオのキーを取り込む</button>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      モデル <select id="gModel"><option value="gemini-3.8-flash-lite-tts">3.8 flash-lite（速い）</option><option value="gemini-3.8-flash-tts">3.8 flash（高品質）</option></select>
+      声 <select id="gVoice"></select>
+      スタイル <input type="text" id="gStyle" style="width:300px">
+    </div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input type="text" id="tText" value="こんにちは、星麦みるです。声のテストだよ。" style="width:360px"><button id="tPlay" class="go">この声でテスト再生</button>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button id="gPre">全台詞を事前生成（本番前に1回）</button><button id="gPreStop" class="tiny">中止</button>
+      <span id="gProg" class="keys"></span>
+    </div>
+    <div class="keys">事前生成した音声はこのPCのブラウザに保存され、会場でネットが無くても同じ声で再生できます（声・モデル・スタイルを変えたらやり直し）。失敗・遅延時は自動でブラウザ読み上げに切り替わります。</div>
+  </section>
+
+  <section class="wide">
+    <h2>みるの大きさ・位置（ゲスト画面に反映）</h2>
+    <div>大きさ <input type="range" id="mScale" min="0.5" max="1.8" step="0.02"> <span id="mScaleV"></span></div>
+    <div>左右 <input type="range" id="mX" min="-500" max="300" step="5"> <span id="mXV"></span>　上下 <input type="range" id="mY" min="-300" max="300" step="5"> <span id="mYV"></span>　<button id="mReset" class="tiny">元に戻す</button></div>
+  </section>
+
   <section>
     <h2>音声コマンド</h2>
     <div class="btns"><button id="bMic">音声認識 ON</button></div>

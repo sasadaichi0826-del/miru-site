@@ -56,8 +56,10 @@ export function createCore() {
   const fresh = () => ({ phase: 'SETUP', cur: 0, consumed: 0, history: [], commit: null, secret: null, pending: null, startedAt: null, recommits: [], verified: null, seq: 0 });
   let S = Object.assign(fresh(), store.get('state', {}));
   let restored = false;
-  const settings = Object.assign({ rate: 1.05, pitch: 1.3, volume: 1.0 }, store.get('settings', {}));
-  const rt = { subtitle: '', speaking: null, notice: null, recog: { on: false, supported: false, status: '', last: null }, recordings: { have: 0, total: ALL_IDS.length, ready: false }, audioUnlocked: false, model: null, screenSeen: true };
+  const settings = Object.assign({ rate: 1.05, pitch: 1.3, volume: 1.0, tts: 'browser', gModel: 'gemini-3.8-flash-lite-tts', gVoice: 'Kore', gStyle: '明るくかわいい声で、友達に話しかけるように', miruScale: 1, miruX: 0, miruY: 0 }, store.get('settings', {}));
+  let gKey = store.get('geminiKey', '') || '';                 // APIキーはこのPCのlocalStorage（lottery.geminiKey）にだけ置く。ログ・状態通知には含めない
+
+  const rt = { subtitle: '', speaking: null, notice: null, recog: { on: false, supported: false, status: '', last: null }, recordings: { have: 0, total: ALL_IDS.length, ready: false }, gem: { status: gKey ? '準備OK' : 'キー未設定', cached: 0, prefetch: null }, audioUnlocked: false, model: null, screenSeen: true };
   const have = new Set(); // 収録音声（lines/<ID>.mp3）がある場面ID
   let lastLine = {};      // グループごとの直前の台詞（連続同一を避ける）
 
@@ -70,7 +72,7 @@ export function createCore() {
     remaining: ['3rd', '2nd', '1st'].map(t => ({ tier: t, label: { '3rd': '3等', '2nd': '2等', '1st': '1等' }[t], left: DRAWS.filter(d => d.tier === t).length - S.history.filter(h => h.status === 'won' && h.tier === t).length })),
     reveal: S.phase === 'VERIFIED' ? { salt: S.secret.salt, order: S.secret.order, verified: S.verified } : null,
     subtitle: rt.subtitle, speaking: !!rt.speaking, notice: rt.notice, recog: rt.recog, recordings: rt.recordings,
-    audioUnlocked: rt.audioUnlocked, model: rt.model, settings, auditCount: audit.entries.length, restored, ttsVoice: ttsVoiceName(),
+    audioUnlocked: rt.audioUnlocked, model: rt.model, settings, auditCount: audit.entries.length, restored, ttsVoice: ttsVoiceName(), hasKey: !!gKey, gem: rt.gem,
     micTip: '※ 音声コマンドは話者認証をしません。新郎以外の声でも、キーワードが合えば発火します。'
   });
   const notify = () => { const s = snapshot(); listeners.forEach(f => f(s)); ch && ch.postMessage({ type: 'state', s }); };
@@ -113,19 +115,69 @@ export function createCore() {
       a.play().catch(() => speakText(LINES[id], myGen).then(fin)); // 再生できなければ代用TTSへ
     });
   }
+  // ---------- Gemini TTS（任意）。失敗・遅延・キー無しのときは自動でブラウザ読み上げに戻る ----------
+  const GURL = m => `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`;
+  const idb = (() => { let p; const open = () => p ||= new Promise((res, rej) => { const r = indexedDB.open('lottery-tts', 1); r.onupgradeneeded = () => r.result.createObjectStore('wav'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); const tx = async (mode, f) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('wav', mode), o = f(t.objectStore('wav')); t.oncomplete = () => res(o.result); t.onerror = () => rej(t.error); }); }; return { get: k => tx('readonly', s => s.get(k)).catch(() => null), put: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => null), keys: () => tx('readonly', s => s.getAllKeys()).catch(() => []) }; })();
+  const gkey = text => `${settings.gModel}|${settings.gVoice}|${settings.gStyle}|${text}`;
+  const wav = (pcm, rate) => { const h = new DataView(new ArrayBuffer(44)), w = (o, s) => [...s].forEach((ch, i) => h.setUint8(o + i, ch.charCodeAt(0))); w(0, 'RIFF'); h.setUint32(4, 36 + pcm.length, true); w(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true); h.setUint32(24, rate, true); h.setUint32(28, rate * 2, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); w(36, 'data'); h.setUint32(40, pcm.length, true); return new Blob([h, pcm], { type: 'audio/wav' }); };
+  const inflight = new Map();
+  /** 台詞テキストの音声（Blob）を、キャッシュ→APIの順で取得 */
+  function gemBlob(text, timeoutMs = 9000) {
+    const k = gkey(text);
+    if (inflight.has(k)) return inflight.get(k);
+    const p = (async () => {
+      const hit = await idb.get(k); if (hit) return hit;
+      if (!gKey) throw new Error('APIキー未設定');
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), timeoutMs);
+      try {
+        const body = { contents: [{ parts: [{ text: settings.gStyle ? `${settings.gStyle}：${text}` : text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: settings.gVoice } } } } };
+        const r = await fetch(GURL(settings.gModel), { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gKey }, body: JSON.stringify(body), signal: ac.signal });
+        if (!r.ok) throw new Error('Gemini ' + r.status + (r.status === 400 || r.status === 403 ? '（キーまたはモデル名を確認）' : r.status === 429 ? '（回数制限）' : ''));
+        const j = await r.json(), part = j.candidates?.[0]?.content?.parts?.find(x => x.inlineData)?.inlineData;
+        if (!part) throw new Error('音声が返りませんでした');
+        const bin = Uint8Array.from(atob(part.data), ch => ch.charCodeAt(0));
+        const blob = /wav/i.test(part.mimeType) ? new Blob([bin], { type: 'audio/wav' }) : wav(bin, +(/rate=(\d+)/.exec(part.mimeType || '') || [])[1] || 24000);
+        idb.put(k, blob); return blob;
+      } finally { clearTimeout(tm); }
+    })();
+    inflight.set(k, p); p.finally(() => inflight.delete(k)); return p;
+  }
+  const useGem = () => settings.tts === 'gemini' && !!gKey;
+  function playGem(text, myGen) {
+    return new Promise(async res => {
+      try {
+        const blob = await gemBlob(text); if (gen !== myGen) return res();
+        const a = new Audio(URL.createObjectURL(blob)); a.volume = Math.min(1, settings.volume); curAudio = a;
+        const fin = () => { URL.revokeObjectURL(a.src); res(); };
+        a.onended = fin; a.onerror = () => speakText(text, myGen).then(res);
+        a.play().catch(() => speakText(text, myGen).then(res));
+      } catch (e) { rt.gem.status = 'エラー→ブラウザ読み上げで代用：' + (e.name === 'AbortError' ? '応答が遅い' : e.message); notify(); speakText(text, myGen).then(res); }
+    });
+  }
+  async function countCache() { rt.gem.cached = (await idb.keys()).filter(k => String(k).startsWith(`${settings.gModel}|${settings.gVoice}|${settings.gStyle}|`)).length; notify(); }
+  async function prefetchAll() { // 本番前に全台詞（108本）を生成して端末に保存。会場ネットが無くても同じ声で再生できる
+    if (!gKey) { setNotice('先にGeminiのAPIキーを保存してください', 'warn'); return; }
+    if (rt.gem.prefetch && rt.gem.prefetch.running) return;
+    const ids = ALL_IDS.filter(id => !have.has(id)), pf = rt.gem.prefetch = { running: true, done: 0, total: ids.length, errors: 0, last: '' }; notify();
+    let i = 0;
+    await Promise.all(Array.from({ length: 2 }, async () => { while (i < ids.length && pf.running) { const id = ids[i++]; try { await gemBlob(LINES[id], 30000); } catch (e) { try { await new Promise(r => setTimeout(r, 1500)); await gemBlob(LINES[id], 30000); } catch (e2) { pf.errors++; pf.last = id + '：' + e2.message; } } pf.done++; notify(); } }));
+    pf.running = false; await countCache(); rt.gem.status = pf.errors ? `生成完了（失敗 ${pf.errors} 本。再実行で補完）` : '全台詞を生成して保存しました'; notify();
+  }
+  async function setGemKey(k) { gKey = (k || '').trim(); store.set('geminiKey', gKey); rt.gem.status = gKey ? '準備OK（キー保存済み）' : 'キー未設定'; await countCache(); }
+
   async function pump() {
     if (playing) return; playing = true; const myGen = gen;
     while (queue.length && gen === myGen) {
       const id = queue.shift(), text = LINES[id]; if (!text) continue;
       clearTimeout(clearSub); rt.subtitle = text; rt.speaking = { id, text, source: have.has(id) ? 'file' : 'tts' }; notify();
-      await (have.has(id) ? playFile(id, myGen) : speakText(text, myGen));
+      await (have.has(id) ? playFile(id, myGen) : useGem() ? playGem(text, myGen) : speakText(text, myGen));
     }
     if (gen !== myGen) return; // stopSpeech 済み
     playing = false; rt.speaking = null; notify();
     clearSub = setTimeout(() => { if (!busy()) { rt.subtitle = ''; notify(); } }, 1600);
   }
   /** 台詞IDの配列をそのまま順番に再生 */
-  const sayIds = ids => { queue.push(...ids); pump(); };
+  const sayIds = ids => { queue.push(...ids); if (useGem()) ids.forEach(id => !have.has(id) && LINES[id] && gemBlob(LINES[id]).catch(() => {})); pump(); }; // 連結再生が途切れないよう、先に全部の生成を始めておく
   /** 場面グループから台詞を選んで再生。SEQUENTIAL は a→b→c を全部、それ以外はランダムに1本 */
   function sayGroup(group, opts = {}) {
     const ids = GROUPS[group]; if (!ids) return [];
@@ -236,7 +288,12 @@ export function createCore() {
     if (name === 'hype') { sayGroup('hype'); log('aux', { name, source }); return { ok: true }; }
     if (name === 'stopSpeech') { stopSpeech(); return { ok: true }; }
     if (name === 'mic') { setMic(!!payload.on); return { ok: true }; }
-    if (name === 'settings') { Object.assign(settings, payload); store.set('settings', settings); notify(); return { ok: true }; }
+    if (name === 'gemKey') { await setGemKey(payload.key); return { ok: true }; }
+    if (name === 'gemKeyFromStudio') { let k = ''; try { k = localStorage.getItem('miru_gemini_tts_api_key') || ''; } catch { /* */ } if (!k) { setNotice('スタジオ側にキーが見つかりません', 'warn'); return { ok: false }; } await setGemKey(k.replace(/^"|"$/g, '')); setNotice('スタジオのキーを取り込みました', 'info'); return { ok: true }; }
+    if (name === 'gemPrefetch') { prefetchAll(); return { ok: true }; }
+    if (name === 'gemPrefetchStop') { if (rt.gem.prefetch) rt.gem.prefetch.running = false; return { ok: true }; }
+    if (name === 'ttsTest') { LINES.__test = String(payload.text || 'こんにちは、星麦みるです。声のテストだよ。'); stopSpeech(); sayIds(['__test']); return { ok: true }; }
+    if (name === 'settings') { Object.assign(settings, payload); store.set('settings', settings); if ('gModel' in payload || 'gVoice' in payload || 'gStyle' in payload) countCache(); notify(); return { ok: true }; }
     if (name === 'modelReload') { emit('modelReload', {}); log('aux', { name, source }); rt.model = null; loadModel(); return { ok: true }; }
     if (name === 'reset') return doReset(source);
     const h = handlers[name];
@@ -308,7 +365,7 @@ export function createCore() {
     const had = S.phase !== 'SETUP';
     if (S.phase === 'SPINNING') { S.phase = S.cur > 0 ? 'REVEALED' : 'INTRO'; if (S.phase === 'REVEALED') S.cur--; }
     if (S.phase === 'DECELERATING') finalizeDraw();
-    restored = had; save(); scanRecordings(); loadModel(); notify();
+    restored = had; save(); countCache(); scanRecordings(); loadModel(); notify();
     if (had) log('restored', { phase: S.phase });
     ch && (ch.onmessage = e => {
       const d = e.data || {};

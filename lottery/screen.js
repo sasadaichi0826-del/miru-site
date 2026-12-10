@@ -128,6 +128,7 @@ function render(s) {
   $('#commit').innerHTML = s.commit ? `COMMIT <b>${s.commit.hash.slice(0, 16)}</b>…${s.recommits.length ? `（再コミット ${s.recommits.length} 回）` : ''}` : '';
   $('#sub').textContent = s.subtitle; $('#sub').classList.toggle('on', !!s.subtitle);
   $('#miru').classList.toggle('speaking', s.speaking);
+  { const st = s.settings; $('#miruFrame').style.transform = `translate(${st.miruX}px,${st.miruY}px) scale(${st.miruScale})`; $('#miruFrame').style.transformOrigin = '50% 100%'; }
   $('#unlock').style.display = s.audioUnlocked ? 'none' : 'flex';
   // 開示
   const v = $('#verify'); v.classList.toggle('on', s.phase === 'VERIFIED');
