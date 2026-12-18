@@ -115,3 +115,14 @@ a{color:var(--eye)}
 .lk{background:color-mix(in srgb,var(--paper) 96%,#fff)}
 .lk:hover{background:color-mix(in srgb,var(--lav-soft) 70%,var(--paper))}
 .lk::before,.lk::after{background:var(--paper)}
+/* 周波数ダイヤル */
+.rd{margin-top:14px;padding:10px 14px 12px;border:1px solid var(--line);border-radius:4px 14px 14px 14px;background:color-mix(in srgb,var(--paper) 90%,transparent);color:var(--ink)}
+.rd-scale{position:relative;height:34px;border-bottom:1px solid var(--muted);margin-bottom:8px}
+.rd-scale u{position:absolute;bottom:0;width:1px;height:10px;background:var(--muted);text-decoration:none}
+.rd-scale u em{position:absolute;bottom:12px;left:-1em;width:2em;text-align:center;font:.6rem var(--mono);font-style:normal;color:var(--muted)}
+.rd-needle{position:absolute;bottom:-1px;left:0;width:2px;height:30px;margin-left:-1px;background:var(--spark);box-shadow:0 0 0 1px #3b346355;transition:left .6s cubic-bezier(.3,1.3,.5,1)}
+.rd-read{margin:0;font:600 .8rem var(--mono);letter-spacing:.06em}
+.rd-read b{font-size:1.2rem}.rd-read span{color:var(--muted);margin-left:.5em}
+.track .fq{display:block;font:.62rem var(--mono);letter-spacing:.06em;color:var(--muted)}
+.motion-reduced .rd-needle,[data-motion=reduce] .rd-needle{transition:none}
+@media (prefers-reduced-motion:reduce){.rd-needle{transition:none}}
