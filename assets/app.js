@@ -234,6 +234,7 @@
       if (stageSeen && full !== stageImg.src) { const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.onload = () => { if (filtered[stageIdx] === item) stageImg.src = full; }; pre.src = full; }
       stageImg.alt = item.alt || item.title;
       $('#stage-cat').textContent = item.category;
+      { const no = $('#stage-no'); if (no) no.textContent = 'OBS-' + String(G.indexOf(item) + 1).padStart(3, '0'); const pl = $('#stage-place'); if (pl) pl.textContent = '採集場所：' + grp(item); }
       $('#stage-count').textContent = `${stageIdx + 1} / ${filtered.length}`;
       $('#stage-title').textContent = item.title;
       $('#stage-note').textContent = item.note || '';

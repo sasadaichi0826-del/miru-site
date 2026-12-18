@@ -91,3 +91,11 @@ a{color:var(--eye)}
 .nd-list ul{list-style:none;margin:0;padding:0}.nd-list li{padding:8px 0;border-bottom:1px solid var(--line);font-size:.9rem;line-height:1.6}
 .obs-head{position:relative}
 .obs-head .nd-btn{position:absolute;right:28px;top:50%;margin:0;translate:0 -50%}
+/* 標本ラベル：観察No.／採集場所／みるのメモ（日付は未定のため出さない） */
+.specimen{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;color:var(--muted)}
+.specimen .sp-no{color:var(--ink);font-weight:700}
+.stage-figure figcaption #stage-note::before{content:"みるのメモ　";font-family:var(--mono);font-size:.68rem;color:var(--muted);letter-spacing:.08em}
+.stage-figure .specimen{color:#6a6290;border-bottom-color:#d9d1ee}
+.stage-figure .specimen .sp-no{color:#3b3463}
+.stage-figure figcaption #stage-note::before{color:#6a6290}
+.stage-figure figcaption #stage-note:empty::before{content:none}
