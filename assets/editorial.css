@@ -1,0 +1,57 @@
+/* ===== 星麦みる 公式サイト：観察誌レイヤー（Step1 引き算＋正典色） 2026-12-18 =====
+   style.css / play.css の「上」に重ねるだけ。外すときは index.html の editorial.css の1行を消す。
+   - 色は正典（ラベンダー・濃紺・クリーム）。ローズ・ピンクは使わない
+   - 装飾は引く：マステ・地紋・散らしステッカー・英字ラベル・番号は出さない
+   - 見出しは左寄せ、細い罫線。飾りは各セクション右肩の星ピン1つだけ */
+:root{
+  --paper:#f7f4fc; --ink:#3b3463; --muted:#6a6290; --card:#ffffff; --line:#d9d1ee;
+  --lav:#c4b5e6; --lav-soft:#efeafa; --plum:#4a3a75; --plum-deep:#3b3463;
+  --eye:#7e5fa8; --spark:#f6e8c4; --char:#4b4b54;
+  --pink:#c4b5e6; --rose:#7e5fa8; --tape:transparent; --tape2:transparent;
+  --miru-accent:#7e5fa8; --miru-soft:#efeafa; --tsukimi-accent:#8a6a0f; --tsukimi-soft:#f6e8c4;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+:root[data-time=night]{
+  --paper:#2b2550; --ink:#f1edfb; --muted:#c3bbe2; --card:#ffffff12; --line:#ffffff2b;
+  --plum:#e3dbfa; --lav-soft:#ffffff14; --eye:#c4b5e6; --rose:#c4b5e6; --pink:#c4b5e6;
+  --miru-accent:#c4b5e6; --miru-soft:#ffffff12; --tsukimi-accent:#f6e8c4; --tsukimi-soft:#ffffff12;
+}
+body{background:var(--paper)}
+a{color:var(--eye)}
+/* 背景の飾りを引く */
+.sky .clouds{display:none}
+.sky .stars{opacity:.22}
+[data-time=night] .sky .stars{opacity:.7}
+/* マステ・英字ラベル・番号・星座アイコン・縦書きの飾りを出さない */
+.tape,.pola .tape,.pc .tape{display:none}
+.obs-head .label,.obs-head .const,.obs::before{display:none}
+.obs-head{padding-left:0;min-height:0;border-top:1px solid var(--line);padding-top:14px;margin-bottom:22px}
+.obs-head h2{margin:0;color:var(--ink);text-align:left}
+.obs[data-no] .obs-head::after{content:attr(data-no);display:none}
+.obs{padding:72px 0 32px}
+/* 右肩の星ピン（クリーム）1つだけ */
+.obs::after{content:"";position:absolute;right:0;top:78px;width:14px;height:14px;background:var(--spark);
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  filter:drop-shadow(0 0 1px #3b346355);pointer-events:none}
+/* カードは細い線で。角丸は左上だけ小さい非対称 */
+.card,.pc,.file,.news-item,.faq details,.link-card{border-radius:6px 22px 22px 22px}
+.nav{border-bottom:1px solid var(--line)}
+.nav nav a{border-radius:4px}
+.nav nav a:hover{background:var(--lav-soft)}
+.logo span:last-child,.logo-star{color:var(--eye)}
+/* NEWバッジのピンクをやめ、クリームに */
+.new,.badge-new,[class*=new-badge]{background:var(--spark);color:var(--plum-deep);border:1px solid #d8c88f}
+.label,.mono{font-family:var(--mono);letter-spacing:.12em}
+@media (prefers-reduced-motion:reduce){.sky .stars{animation:none}}
+/* 背景の壁紙に埋もれないよう、見出しには紙色の薄い下地を敷く */
+.obs-head{background:color-mix(in srgb,var(--paper) 88%,transparent);padding:14px 14px 10px;margin-left:-14px;margin-right:-14px;backdrop-filter:blur(6px)}
+#profile .char-heading,#profile[data-character] .char-heading{color:var(--ink)}
+.obs-head h2,.obs-head .char-heading{text-shadow:none}
+/* ボタンは濃紫の四角め。夜のピンクをやめる */
+.btn,[data-time=night] .btn{border-radius:4px 18px 18px 18px;background:var(--plum-deep);color:#fff;box-shadow:none;border:1px solid var(--plum)}
+[data-time=night] .btn{background:var(--lav);color:#2b2550}
+.btn:hover,[data-time=night] .btn:hover{box-shadow:none;transform:none;filter:brightness(1.08)}
+/* フィルム帯は枠の飾りを外し、細線の写真帯に */
+.film{background:transparent;rotate:0deg;box-shadow:none;border-block:1px solid var(--line);padding:12px 0}
+.film.reverse{rotate:0deg}
+.film::before,.film::after{display:none}
