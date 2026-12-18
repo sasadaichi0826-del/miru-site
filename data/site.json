@@ -3748,5 +3748,58 @@
       "link": "https://x.com/miru_hoshimugi"
     }
   },
-  "_howto_drafts": "draft:true の項目（relationship・faq など）は本番に出ません。URL に ?draft=1 を付けると「仮置き」札付きで確認できます。本人確認後に draft を外してください。"
+  "_howto_drafts": "draft:true の項目（relationship・faq など）は本番に出ません。URL に ?draft=1 を付けると「仮置き」札付きで確認できます。本人確認後に draft を外してください。",
+  "sections": [
+    {
+      "id": "profile",
+      "miru": "みるのこと",
+      "earth": "キャラクター"
+    },
+    {
+      "id": "relation",
+      "miru": "ふたりのこと",
+      "earth": "関係"
+    },
+    {
+      "id": "news",
+      "miru": "ちきゅうからのおたより",
+      "earth": "お知らせ"
+    },
+    {
+      "id": "videos",
+      "miru": "うごくきろく",
+      "earth": "動画"
+    },
+    {
+      "id": "music",
+      "miru": "でんぱじゅしんしつ",
+      "earth": "音楽室"
+    },
+    {
+      "id": "story",
+      "miru": "よるのおはなし",
+      "earth": "物語"
+    },
+    {
+      "id": "gallery",
+      "miru": "ひょうほんばこ",
+      "earth": "ギャラリー"
+    },
+    {
+      "id": "faq",
+      "miru": "みるへのなんで？",
+      "earth": "よくある質問"
+    },
+    {
+      "id": "links",
+      "miru": "ワープ",
+      "earth": "リンク"
+    },
+    {
+      "id": "guideline",
+      "miru": "みんなのやくそく",
+      "earth": "ファン活動ガイドライン"
+    }
+  ],
+  "_sectionsNote": "みる語は仮案。最終決定は大地さん。earthは検索・読み上げ用に必ず残す"
 }

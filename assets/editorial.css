@@ -55,3 +55,13 @@ a{color:var(--eye)}
 .film{background:transparent;rotate:0deg;box-shadow:none;border-block:1px solid var(--line);padding:12px 0}
 .film.reverse{rotate:0deg}
 .film::before,.film::after{display:none}
+/* みる語ナビ・見出し：上=地球語（小）／下=ひらがな（大） */
+.mg-e{display:block;font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;color:var(--muted);font-weight:600;line-height:1.4}
+.obs-head h2 .mg-e{font-size:.72rem;margin-bottom:2px}
+.obs-head h2 .mg-m{display:block;line-height:1.25}
+.nav nav a{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;padding:4px 10px}
+.nav nav a .mg-m{font-size:.82rem;font-weight:800}
+.nav nav a .mg-e{font-size:.56rem;letter-spacing:.08em}
+.nav nav{min-width:0;flex:1 1 auto;justify-content:flex-start}
+.nav nav a{flex:none}
+@media (max-width:900px){.nav nav a .mg-e{display:none}.nav nav a .mg-m{font-size:.76rem}}
