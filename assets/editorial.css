@@ -99,3 +99,19 @@ a{color:var(--eye)}
 .stage-figure .specimen .sp-no{color:#3b3463}
 .stage-figure figcaption #stage-note::before{color:#6a6290}
 .stage-figure figcaption #stage-note:empty::before{content:none}
+/* リンク＝ワープ切符：全部ラベンダー、角ばった紙片、半券の点線 */
+.lk,.lk-0,.lk-1,.lk-2,.lk-3,.lk-4{--c:var(--eye);--bg:var(--card)}
+.lk{border:1px solid var(--line);border-radius:4px 14px 14px 4px;padding:12px 16px;box-shadow:none;background:var(--card);color:var(--ink);overflow:hidden;animation:none}
+.lk::before,.lk::after{content:"";position:absolute;right:52px;width:14px;height:14px;border-radius:50%;background:var(--paper);border:1px solid var(--line)}
+.lk::before{top:-8px}.lk::after{bottom:-8px}
+.lk .tx{padding-right:14px;border-right:1px dashed var(--line)}
+.lk .ic{border-radius:4px;border:0;background:var(--lav);color:#3b3463}
+.lk strong{color:var(--ink)}
+.lk .tx span{color:var(--muted)}
+.lk .go{background:transparent;color:var(--eye);border-radius:0}
+.lk .sp{display:none}
+.lk:hover{transform:none;box-shadow:none;border-color:var(--eye);background:var(--lav-soft)}
+.lk:hover .ic{transform:none}
+.lk{background:color-mix(in srgb,var(--paper) 96%,#fff)}
+.lk:hover{background:color-mix(in srgb,var(--lav-soft) 70%,var(--paper))}
+.lk::before,.lk::after{background:var(--paper)}
