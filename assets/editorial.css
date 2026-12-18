@@ -126,3 +126,19 @@ a{color:var(--eye)}
 .track .fq{display:block;font:.62rem var(--mono);letter-spacing:.06em;color:var(--muted)}
 .motion-reduced .rd-needle,[data-motion=reduce] .rd-needle{transition:none}
 @media (prefers-reduced-motion:reduce){.rd-needle{transition:none}}
+/* お知らせ＝電報：細長い紙片、等幅の日付、最新だけクリーム */
+.letters{grid-template-columns:1fr;gap:10px}
+.letter,.letter:nth-child(even),.letter:nth-child(odd),.letter.latest{rotate:0deg;border:1px solid var(--line);border-radius:3px 12px 12px 3px;background:color-mix(in srgb,var(--paper) 96%,#fff);box-shadow:none;padding:14px 20px 14px 22px;min-height:0}
+.letter::before{inset:0 auto 0 0;width:4px;height:auto;border-radius:3px 0 0 3px;background:var(--lav)}
+.letter time{font:700 .78rem var(--mono);letter-spacing:.14em;color:var(--muted)}
+.letter.latest time{font-size:.78rem}
+.letter .tag,.tag{background:var(--lav-soft);color:var(--ink);border-radius:2px;font-family:var(--mono);font-weight:600}
+.letter strong,.letter.latest strong{font-size:1.05rem;color:var(--ink)}
+.letter p{color:var(--muted)}
+.letter.latest{background:var(--spark);border-color:#d8c88f;padding-right:22px}
+.letter.latest::before{background:#d8c88f}
+.letter.latest time,.letter.latest p,.letter.latest strong{color:#3b3463}
+.letter:hover,.letter.latest:hover{translate:0 0;border-color:var(--eye)}
+.post-stamp{display:none}
+.new-seal{position:static;display:inline-block;width:auto;height:auto;margin:0 0 4px;padding:0 8px;border-radius:2px;rotate:0deg;background:#3b3463;color:var(--spark);font:700 .65rem var(--mono);letter-spacing:.14em;box-shadow:none;transform:none;animation:none}
+.letter.latest .tag{background:#fff;color:#3b3463;border:1px solid #d8c88f}
