@@ -142,3 +142,12 @@ a{color:var(--eye)}
 .post-stamp{display:none}
 .new-seal{position:static;display:inline-block;width:auto;height:auto;margin:0 0 4px;padding:0 8px;border-radius:2px;rotate:0deg;background:#3b3463;color:var(--spark);font:700 .65rem var(--mono);letter-spacing:.14em;box-shadow:none;transform:none;animation:none}
 .letter.latest .tag{background:#fff;color:#3b3463;border:1px solid #d8c88f}
+/* 観察員証：罫線ノートをやめ、不透明な証のカードに */
+.file,.char-file{background:color-mix(in srgb,var(--paper) 97%,#fff);background-image:none;border:1px solid var(--line);border-radius:6px 22px 22px 22px;box-shadow:none;position:relative}
+.file::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;border-radius:5px 21px 0 0;background:var(--lav)}
+.file-head{font-family:var(--mono);letter-spacing:.18em;border-bottom:1px solid var(--line)}
+.file-head span:last-child{color:var(--ink);font-weight:700}
+.char-tabs [role=tab]{border:1px solid var(--line);border-radius:4px 14px 14px 14px;background:color-mix(in srgb,var(--paper) 92%,transparent)}
+.char-tabs [role=tab][aria-selected=true]{transform:none;border-color:var(--eye);background:var(--lav-soft)}
+.char-title,.char-title small{color:var(--ink)}
+.char-role{border-radius:2px;background:var(--lav-soft);border:1px solid var(--lav);color:var(--ink)}
