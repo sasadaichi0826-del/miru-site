@@ -216,8 +216,10 @@
   $('#story-cast').addEventListener('click', e => { const f = e.target.closest('[data-cast]'); if (f) openLightbox(cast, cast.indexOf(G[+f.dataset.cast])); });
 
   // ---- ギャラリー（Codex版：ステージ＋一覧）＋カテゴリカード ----
-  const cats = ['すべて', ...new Set(G.map(g => g.category))];
-  const coverOf = c => (c === 'すべて' ? slides[0] : G.find(g => g.category === c && g.thumb)) || G.find(g => g.category === c);
+  const GM = data.galleryGroups || {};
+  const grp = g => GM[g.category] || g.category;
+  const cats = ['すべて', ...(data.galleryGroupOrder || [...new Set(G.map(grp))])];
+  const coverOf = c => (c === 'すべて' ? slides[0] : G.find(g => grp(g) === c && g.thumb)) || G.find(g => grp(g) === c);
   let stageSeen = false;
   let activeView = 'stage', filtered = [...G], stageIdx = 0, stageAuto = false, stageTimer = null, gridLimit = 24;
   const stageImg = $('#stage-img'), thumbStrip = $('#thumb-strip'), stageAutoBtn = $('#stage-auto');
@@ -254,12 +256,12 @@
   };
   const restartStage = () => { clearInterval(stageTimer); if (stageAuto && activeView === 'stage' && filtered.length > 1) stageTimer = setInterval(() => renderStage(stageIdx + 1), 5000); };
   const setCategory = cat => {
-    filtered = cat === 'すべて' ? [...G] : G.filter(g => g.category === cat);
+    filtered = cat === 'すべて' ? [...G] : G.filter(g => grp(g) === cat);
     stageIdx = 0; gridLimit = 24;
     $$('#filters button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === cat));
     // 一覧ページへ絞り込みを引き継ぐ（B-7）
     const all = $('#gallery-all-link');
-    if (all) all.href = cat === 'すべて' ? 'gallery.html' : `gallery.html?cat=${encodeURIComponent(cat)}`;
+    if (all) all.href = 'gallery.html';
     renderThumbs(); renderStage(0, false); renderGrid(); restartStage();
   };
   const setView = view => {
@@ -271,7 +273,7 @@
     restartStage();
   };
   $('#filters').innerHTML = cats.map(c => {
-    const cv = coverOf(c), n = c === 'すべて' ? G.length : G.filter(g => g.category === c).length;
+    const cv = coverOf(c), n = c === 'すべて' ? G.length : G.filter(g => grp(g) === c).length;
     return `<button type="button" class="cat" data-cat="${esc(c)}">${cv ? img(cv, 240) : ''}<span>${esc(c)}<small>${n}</small></span></button>`;
   }).join('');
   $('#filters').addEventListener('click', e => { const b = e.target.closest('button[data-cat]'); if (b) setCategory(b.dataset.cat); });

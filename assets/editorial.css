@@ -65,3 +65,15 @@ a{color:var(--eye)}
 .nav nav{min-width:0;flex:1 1 auto;justify-content:flex-start}
 .nav nav a{flex:none}
 @media (max-width:900px){.nav nav a .mg-e{display:none}.nav nav a .mg-m{font-size:.76rem}}
+/* ギャラリーのテーマ：写真カードをやめ、5つの細いタブに */
+.cat-cards{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line);margin-bottom:18px}
+.cat-cards .cat{display:flex;align-items:baseline;gap:6px;padding:10px 16px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);box-shadow:none;width:auto;cursor:pointer;font-family:var(--head);font-weight:800}
+.cat-cards .cat img{display:none}
+.cat-cards .cat span{display:flex;align-items:baseline;gap:6px;font-size:.95rem}
+.cat-cards .cat small{font-family:var(--mono);font-size:.65rem;color:var(--muted)}
+.cat-cards .cat[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--eye);background:transparent;transform:none}
+.cat-cards{overflow-x:auto;padding:0;background:color-mix(in srgb,var(--paper) 88%,transparent)}
+.cat-cards .cat{width:auto;flex:none;position:static;overflow:visible;background:transparent;box-shadow:none;outline:0;transform:none!important;color:var(--muted)}
+.cat-cards .cat span{position:static;inset:auto;padding:0;background:none;color:inherit;font-size:.95rem}
+.cat-cards .cat[aria-pressed=true]{outline:0}
+.sec-lead{background:color-mix(in srgb,var(--paper) 88%,transparent);padding:8px 14px;margin-inline:-14px;color:var(--ink)}
