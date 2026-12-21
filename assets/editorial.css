@@ -160,3 +160,13 @@ a{color:var(--eye)}
 .cp.on .cp-say{opacity:1}
 [data-motion=reduce] .cp img,[data-motion=reduce] .cp-say{transition:none}
 @media (max-width:640px){.cp{right:12px;bottom:46px}.cp-say{right:0;bottom:62px}}
+/* 137cm定規（左端）。狭い画面では出さない */
+.ruler{position:fixed;left:6px;top:92px;bottom:24px;width:44px;z-index:25;pointer-events:none;font-family:var(--mono)}
+.rl-line{position:relative;height:100%;border-left:1px solid var(--muted)}
+.rl-line u{position:absolute;left:0;width:5px;height:1px;background:var(--muted);text-decoration:none}
+.rl-line u.b{width:10px}
+.rl-m{position:absolute;left:14px;font-size:.58rem;letter-spacing:.06em;color:var(--muted);translate:0 -50%;white-space:nowrap;background:color-mix(in srgb,var(--paper) 80%,transparent);padding:0 3px}
+.rl-pin{position:absolute;left:-4px;width:9px;height:9px;border-radius:50%;background:var(--spark);border:1px solid #3b3463;translate:0 -50%}
+.rl-cm{position:absolute;left:16px;top:50%;translate:0 -50%;font:700 .68rem var(--mono);color:var(--ink);background:var(--spark);color:#3b3463;padding:0 4px;border-radius:2px;font-style:normal}
+.rl-cm::after{content:"cm"}
+@media (max-width:1100px){.ruler{display:none}}
