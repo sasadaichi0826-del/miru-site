@@ -170,3 +170,9 @@ a{color:var(--eye)}
 .rl-cm{position:absolute;left:16px;top:50%;translate:0 -50%;font:700 .68rem var(--mono);color:var(--ink);background:var(--spark);color:#3b3463;padding:0 4px;border-radius:2px;font-style:normal}
 .rl-cm::after{content:"cm"}
 @media (max-width:1100px){.ruler{display:none}}
+/* ユウセイマジック（SIL OFL）：見出しは画像（SVG）、UI文字は軽量サブセット */
+@font-face{font-family:"YuseiSub";src:url("fonts/YuseiMagic-sub.woff2") format("woff2");font-display:swap}
+:root{--yusei:"YuseiSub","M PLUS Rounded 1c",system-ui,sans-serif}
+.nav nav a,.char-tabs [role=tab],.btn,.cat-cards .cat,.nd-pop,.nd-note,.cp-say,.rl-m,.sub-h,.view-switch button,.lk strong,.letter strong{font-family:var(--yusei)}
+.mg-svg{display:block;height:clamp(34px,4.6vw,54px);width:auto;color:inherit;overflow:visible}
+.obs-head h2 .mg-m{line-height:1}
